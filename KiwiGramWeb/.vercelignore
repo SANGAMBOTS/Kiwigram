@@ -4,7 +4,6 @@ node_modules
 .env*
 dist
 kiwi-dist
-tauri
 .github
 *.log
 *.zip
