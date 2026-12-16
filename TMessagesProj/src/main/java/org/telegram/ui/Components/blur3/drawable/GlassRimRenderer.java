@@ -74,16 +74,16 @@ public final class GlassRimRenderer {
         }
         fitRadii(shapeRadii, w, h, radii);
         if (rim.hasRing()) {
-            drawLayer(canvas, RING, left, top, right, bottom, rim, rim.ringColor, alpha);
+            drawLayer(canvas, RING, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.ringColor), alpha);
         }
         if (rim.hasTop()) {
-            drawLayer(canvas, TOP, left, top, right, bottom, rim, rim.topColor, alpha);
+            drawLayer(canvas, TOP, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.topColor), alpha);
         }
         if (rim.hasBottom()) {
-            drawLayer(canvas, BOTTOM, left, top, right, bottom, rim, rim.bottomColor, alpha);
+            drawLayer(canvas, BOTTOM, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.bottomColor), alpha);
         }
         if (rim.hasStroke()) {
-            drawLayer(canvas, STROKE, left, top, right, bottom, rim, rim.strokeColor, alpha);
+            drawLayer(canvas, STROKE, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.strokeColor), alpha);
         }
     }
 
@@ -98,16 +98,16 @@ public final class GlassRimRenderer {
             return;
         }
         if (rim.hasRing()) {
-            drawPathLayer(canvas, RING, shape, shapeKey, left, top, right, bottom, rim, rim.ringColor, alpha);
+            drawPathLayer(canvas, RING, shape, shapeKey, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.ringColor), alpha);
         }
         if (rim.hasTop()) {
-            drawPathLayer(canvas, TOP, shape, shapeKey, left, top, right, bottom, rim, rim.topColor, alpha);
+            drawPathLayer(canvas, TOP, shape, shapeKey, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.topColor), alpha);
         }
         if (rim.hasBottom()) {
-            drawPathLayer(canvas, BOTTOM, shape, shapeKey, left, top, right, bottom, rim, rim.bottomColor, alpha);
+            drawPathLayer(canvas, BOTTOM, shape, shapeKey, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.bottomColor), alpha);
         }
         if (rim.hasStroke()) {
-            drawPathLayer(canvas, STROKE, shape, shapeKey, left, top, right, bottom, rim, rim.strokeColor, alpha);
+            drawPathLayer(canvas, STROKE, shape, shapeKey, left, top, right, bottom, rim, org.telegram.ui.KiwiProfilePlugin.rim(rim.strokeColor), alpha);
         }
     }
 

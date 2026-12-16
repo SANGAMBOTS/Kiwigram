@@ -1,5 +1,8 @@
 package org.telegram.ui.Stars;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.formatDuration;
@@ -6167,6 +6170,17 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
     @Override
     public void show() {
+        final String eventId = "Stars.StarGiftSheet.show";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalShow();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalShow();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalShow() {
         if (MessagesController.getInstance(currentAccount).isFrozen()) {
             AccountFrozenAlert.show(currentAccount);
             return;

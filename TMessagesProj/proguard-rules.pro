@@ -79,3 +79,12 @@
 # Use -keep to explicitly keep any other classes shrinking would remove
 #-dontoptimize
 #-dontobfuscate
+# iOS Profile V2 accesses profile UI members by name in the bundled engine.
+-keep class de.robv.android.xposed.** { *; }
+-keep class org.telegram.ui.ProfileActivity** { *; }
+-keep class org.telegram.ui.Components.Profile** { *; }
+-keep class org.telegram.ui.Stars.ProfileGiftsView** { *; }
+-keep class org.telegram.ui.ActionBar.** { *; }
+-keep class org.telegram.ui.Components.VideoPlayer$VisualizerBufferSink { *; }
+-keep class org.telegram.ui.Components.SharedMediaLayout { *; }
+-keep class org.telegram.ui.Components.RecyclerListView { *; }

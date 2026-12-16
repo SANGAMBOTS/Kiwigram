@@ -1,5 +1,8 @@
 package org.telegram.ui.Stars;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -262,6 +265,23 @@ public class StarGiftPatterns {
         View avatarContainer,
         float _alpha
     ) {
+        final String eventId = "Stars.StarGiftPatterns.drawProfileAnimatedPattern:Canvas:Drawable:int:float:float:View:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDrawProfileAnimatedPattern(canvas, pattern, w, maxExpandY, diff, avatarContainer, _alpha);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, canvas, pattern, w, maxExpandY, diff, avatarContainer, _alpha);
+        if (!kiwiEvent.handled()) kiwiOriginalDrawProfileAnimatedPattern((Canvas) kiwiEvent.args[0], (Drawable) kiwiEvent.args[1], (int) kiwiEvent.args[2], (float) kiwiEvent.args[3], (float) kiwiEvent.args[4], (View) kiwiEvent.args[5], (float) kiwiEvent.args[6]);
+        kiwiEvent.finish(null);
+    }
+
+    private static void kiwiOriginalDrawProfileAnimatedPattern(
+        Canvas canvas,
+        Drawable pattern,
+        int w, float maxExpandY, float diff,
+        View avatarContainer,
+        float _alpha
+    ) {
         AndroidUtilities.rectTmp.set(
             avatarContainer.getX(), avatarContainer.getY(),
             avatarContainer.getX() + avatarContainer.getWidth() * avatarContainer.getScaleX(),
@@ -279,6 +299,23 @@ public class StarGiftPatterns {
     }
 
     public static void drawProfileAnimatedPattern(
+        Canvas canvas,
+        Drawable pattern,
+        int w, float maxExpandY, float diff,
+        RectF avatarContainer,
+        float _alpha
+    ) {
+        final String eventId = "Stars.StarGiftPatterns.drawProfileAnimatedPattern:Canvas:Drawable:int:float:float:RectF:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDrawProfileAnimatedPattern(canvas, pattern, w, maxExpandY, diff, avatarContainer, _alpha);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, canvas, pattern, w, maxExpandY, diff, avatarContainer, _alpha);
+        if (!kiwiEvent.handled()) kiwiOriginalDrawProfileAnimatedPattern((Canvas) kiwiEvent.args[0], (Drawable) kiwiEvent.args[1], (int) kiwiEvent.args[2], (float) kiwiEvent.args[3], (float) kiwiEvent.args[4], (RectF) kiwiEvent.args[5], (float) kiwiEvent.args[6]);
+        kiwiEvent.finish(null);
+    }
+
+    private static void kiwiOriginalDrawProfileAnimatedPattern(
         Canvas canvas,
         Drawable pattern,
         int w, float maxExpandY, float diff,

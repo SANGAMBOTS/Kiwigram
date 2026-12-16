@@ -1,5 +1,8 @@
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -255,6 +258,15 @@ public class ProfileMusicView extends View {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        final String eventId = "Components.ProfileMusicView.dispatchTouchEvent:MotionEvent";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalDispatchTouchEvent(event);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, event);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalDispatchTouchEvent((MotionEvent) kiwiEvent.args[0]));
+    }
+
+    private boolean kiwiOriginalDispatchTouchEvent(MotionEvent event) {
         final float alpha = Utilities.clamp01((currentHeight) / dp(21));
         if (alpha <= 0) return false;
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
@@ -310,6 +322,17 @@ public class ProfileMusicView extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        final String eventId = "Components.ProfileMusicView.onDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnDraw(@NonNull Canvas canvas) {
         if (this.author == null || this.title == null) return;
 
         final float alpha = Utilities.clamp01((currentHeight) / dp(21));

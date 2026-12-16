@@ -8,6 +8,9 @@
 
 package org.telegram.ui.Cells;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import org.telegram.messenger.FileLog;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -940,6 +943,17 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     @Override
     protected void onDraw(Canvas canvas) {
+        final String eventId = "Cells.ProfileSearchCell.onDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnDraw(Canvas canvas) {
         if (user == null && chat == null && encryptedChat == null && contact == null) {
             return;
         }

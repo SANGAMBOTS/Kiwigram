@@ -8,6 +8,9 @@
 
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.annotation.SuppressLint;
@@ -1836,6 +1839,17 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
         @Override
         public void flush(int sampleRateHz, int channelCount, int encoding) {
+            final String eventId = "Components.VideoPlayer$VisualizerBufferSink.flush:int:int:int";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalFlush(sampleRateHz, channelCount, encoding);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, sampleRateHz, channelCount, encoding);
+            if (!kiwiEvent.handled()) kiwiOriginalFlush((int) kiwiEvent.args[0], (int) kiwiEvent.args[1], (int) kiwiEvent.args[2]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalFlush(int sampleRateHz, int channelCount, int encoding) {
 
         }
 
@@ -1844,6 +1858,17 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
         @Override
         public void handleBuffer(ByteBuffer buffer) {
+            final String eventId = "Components.VideoPlayer$VisualizerBufferSink.handleBuffer:ByteBuffer";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalHandleBuffer(buffer);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, buffer);
+            if (!kiwiEvent.handled()) kiwiOriginalHandleBuffer((ByteBuffer) kiwiEvent.args[0]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalHandleBuffer(ByteBuffer buffer) {
             if (audioVisualizerDelegate == null) {
                 return;
             }

@@ -1,5 +1,8 @@
 package org.telegram.ui.Stars;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -129,6 +132,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     protected void onAttachedToWindow() {
+        final String eventId = "Stars.ProfileGiftsView.onAttachedToWindow";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnAttachedToWindow();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnAttachedToWindow();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnAttachedToWindow() {
         super.onAttachedToWindow();
 
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
@@ -142,6 +156,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     protected void onDetachedFromWindow() {
+        final String eventId = "Stars.ProfileGiftsView.onDetachedFromWindow";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnDetachedFromWindow();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnDetachedFromWindow();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnDetachedFromWindow() {
         super.onDetachedFromWindow();
 
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
@@ -257,6 +282,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public int maxCount;
 
     public void update() {
+        final String eventId = "Stars.ProfileGiftsView.update";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalUpdate();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalUpdate();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalUpdate() {
         if (!MessagesController.getInstance(currentAccount).enableGiftsInProfile) {
             return;
         }
@@ -371,8 +407,26 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     private final TimeInterpolator giftCollapseXInterpolator = new DecelerateInterpolator();
     private final TimeInterpolator giftCollapseYInterpolator = new LinearInterpolator();
 
+    private long lastOrbitFrame;
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        final String eventId = "Stars.ProfileGiftsView.dispatchDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDispatchDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalDispatchDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+        long now = android.os.SystemClock.uptimeMillis();
+        if (!gifts.isEmpty() && expandProgress < 1f && collapseProgress > 0f) {
+            org.telegram.ui.KiwiProfilePlugin.advanceOrbit(this, lastOrbitFrame == 0 ? 0 : now - lastOrbitFrame);
+        }
+        lastOrbitFrame = now;
+    }
+
+    private void kiwiOriginalDispatchDraw(@NonNull Canvas canvas) {
         if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
 
         final float realX = avatarContainer.getX();
@@ -468,6 +522,15 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public Gift getGiftUnder(float x, float y) {
+        final String eventId = "Stars.ProfileGiftsView.getGiftUnder:float:float";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalGetGiftUnder(x, y);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, x, y);
+        return (Gift) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalGetGiftUnder((float) kiwiEvent.args[0], (float) kiwiEvent.args[1]));
+    }
+
+    private Gift kiwiOriginalGetGiftUnder(float x, float y) {
         for (int i = 0; i < gifts.size(); ++i) {
             if (gifts.get(i).bounds.contains(x, y))
                 return gifts.get(i);
@@ -479,6 +542,15 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        final String eventId = "Stars.ProfileGiftsView.onTouchEvent:MotionEvent";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalOnTouchEvent(event);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, event);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalOnTouchEvent((MotionEvent) kiwiEvent.args[0]));
+    }
+
+    private boolean kiwiOriginalOnTouchEvent(MotionEvent event) {
         if (!active) return false;
         final Gift hit = getGiftUnder(event.getX(), event.getY());
         if (event.getAction() == MotionEvent.ACTION_DOWN) {

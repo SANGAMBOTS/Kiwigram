@@ -583,6 +583,19 @@ public class MessageDrawable extends Drawable {
         }
     }
 
+    private Paint glassEdge;
+    private void drawGlassEdge(Canvas canvas, Path path) {
+        int strength = org.telegram.ui.KiwiProfilePlugin.cardShine();
+        if (strength == 0 || renderingBackgroundCache || path == null) return;
+        if (glassEdge == null) {
+            glassEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glassEdge.setStyle(Paint.Style.STROKE);
+            glassEdge.setStrokeWidth(AndroidUtilities.dpf2(0.85f));
+        }
+        glassEdge.setColor(0xffffff | ((strength * paint.getAlpha() / 255) << 24));
+        canvas.drawPath(path, glassEdge);
+    }
+
     public void draw(Canvas canvas, Paint paintToUse) {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
             return;
@@ -593,6 +606,7 @@ public class MessageDrawable extends Drawable {
             if (background != null) {
                 background.setBounds(bounds);
                 background.draw(canvas);
+                if (org.telegram.ui.KiwiProfilePlugin.cardShine() > 0 && !renderingBackgroundCache) drawGlassEdge(canvas, makePath());
                 return;
             }
         }
@@ -647,6 +661,7 @@ public class MessageDrawable extends Drawable {
         }
 
         canvas.drawPath(path, p);
+        if (paintToUse == null) drawGlassEdge(canvas, path);
         if (gradientShader != null && isSelected && paintToUse == null) {
             int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
             selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));

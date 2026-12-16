@@ -1,5 +1,8 @@
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -4137,6 +4140,17 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        final String eventId = "Components.SharedMediaLayout.dispatchDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDispatchDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalDispatchDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalDispatchDraw(Canvas canvas) {
         if (scrollSlidingTextTabStrip != null) {
             canvas.save();
             canvas.translate(scrollSlidingTextTabStrip.getX(), scrollSlidingTextTabStrip.getY());
@@ -11294,6 +11308,15 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        final String eventId = "Components.SharedMediaLayout.drawChild:Canvas:View:long";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalDrawChild(canvas, child, drawingTime);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas, child, drawingTime);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalDrawChild((Canvas) kiwiEvent.args[0], (View) kiwiEvent.args[1], (long) kiwiEvent.args[2]));
+    }
+
+    private boolean kiwiOriginalDrawChild(Canvas canvas, View child, long drawingTime) {
         if (pagesFullscreen && child instanceof MediaPage && pagesVisibleOverscanTop < pagesOverscanTop) {
             canvas.save();
             canvas.clipRect(0, -pagesVisibleOverscanTop, getWidth(), getHeight() + pagesOverscanBottom);

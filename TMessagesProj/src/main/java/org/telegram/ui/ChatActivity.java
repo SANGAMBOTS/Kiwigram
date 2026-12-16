@@ -1297,6 +1297,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_VIEW_STATISTICS = 115;
     public final static int OPTION_WELCOME_REVERT = 116;
     public final static int OPTION_SEND_MONEY = 117;
+    private static final int OPTION_EXTENDED_SEEN = 118;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -31876,6 +31877,14 @@ public class ChatActivity extends BaseFragment implements
                 selectedObject = message;
                 selectedObjectGroup = groupedMessages;
                 fillMessageMenu(primaryMessage, icons, items, options);
+                if (!suggestEdit && !isInScheduleMode() && chatMode != MODE_SAVED && currentChat != null
+                        && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat)
+                        && message.isOutOwner() && message.isSent() && message.getId() > 0 && message.getDialogId() == dialog_id
+                        && !message.isEphemeral() && !message.isSecretMedia() && message.messageOwner.action == null) {
+                    items.add(getString(R.string.ExtendedSeenBy));
+                    icons.add(R.drawable.msg_seen);
+                    options.add(OPTION_EXTENDED_SEEN);
+                }
             }
 
             if (selectedObject != null && selectedObject.isHiddenSensitive() && !selectedObject.isMediaSpoilersRevealed) {
@@ -34549,6 +34558,12 @@ public class ChatActivity extends BaseFragment implements
                 BulletinFactory.createSaveToGalleryBulletin(this, selectedObject.isVideo() && !selectedObject.isLivePhoto(), selectedObject.isLivePhoto(), themeDelegate).show();
                 break;
             }
+            case OPTION_EXTENDED_SEEN:
+                if (selectedObject != null && currentChat != null && getParentActivity() != null) {
+                    new ExtendedSeenDialog(this, selectedObject).open(messagesDict[0], ChatObject.isMegagroup(currentChat),
+                            chatInfo != null ? chatInfo.participants_count : currentChat.participants_count);
+                }
+                break;
             case OPTION_REPLY: {
                 if (selectedObject != null && currentChat != null && (ChatObject.isNotInChat(currentChat) && !ChatObject.isMonoForum(currentChat) && !isThreadChat() || ChatObject.isChannel(currentChat) && !ChatObject.canPost(currentChat) && !currentChat.megagroup || !ChatObject.canSendMessages(currentChat))) {
                     if (selectedObject.messageOwner != null && selectedObject.messageOwner.noforwards) {

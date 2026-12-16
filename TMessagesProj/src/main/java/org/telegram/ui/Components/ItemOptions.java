@@ -1,5 +1,8 @@
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -90,32 +93,113 @@ import java.util.HashSet;
 public class ItemOptions {
 
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView) {
+        final String eventId = "Components.ItemOptions.makeOptions:BaseFragment:View";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(fragment, scrimView);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, fragment, scrimView);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((BaseFragment) kiwiEvent.args[0], (View) kiwiEvent.args[1]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView) {
         return new ItemOptions(fragment, scrimView, false, true, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback) {
+        final String eventId = "Components.ItemOptions.makeOptions:BaseFragment:View:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(fragment, scrimView, swipeback);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, fragment, scrimView, swipeback);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((BaseFragment) kiwiEvent.args[0], (View) kiwiEvent.args[1], (boolean) kiwiEvent.args[2]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback) {
         return new ItemOptions(fragment, scrimView, swipeback, true, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView) {
+        final String eventId = "Components.ItemOptions.makeOptions:BaseFragment:View:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(fragment, scrimView, swipeback, withoutScrollView);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, fragment, scrimView, swipeback, withoutScrollView);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((BaseFragment) kiwiEvent.args[0], (View) kiwiEvent.args[1], (boolean) kiwiEvent.args[2], (boolean) kiwiEvent.args[3]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView) {
         return new ItemOptions(fragment, scrimView, swipeback, !withoutScrollView, false);
     }
     public static ItemOptions makeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView, boolean shownFromBottom) {
+        final String eventId = "Components.ItemOptions.makeOptions:BaseFragment:View:boolean:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(fragment, scrimView, swipeback, withoutScrollView, shownFromBottom);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, fragment, scrimView, swipeback, withoutScrollView, shownFromBottom);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((BaseFragment) kiwiEvent.args[0], (View) kiwiEvent.args[1], (boolean) kiwiEvent.args[2], (boolean) kiwiEvent.args[3], (boolean) kiwiEvent.args[4]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull BaseFragment fragment, @NonNull View scrimView, boolean swipeback, boolean withoutScrollView, boolean shownFromBottom) {
         return new ItemOptions(fragment, scrimView, swipeback, !withoutScrollView, shownFromBottom);
     }
 
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @NonNull View scrimView) {
+        final String eventId = "Components.ItemOptions.makeOptions:ViewGroup:View";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(container, scrimView);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, container, scrimView);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((ViewGroup) kiwiEvent.args[0], (View) kiwiEvent.args[1]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull ViewGroup container, @NonNull View scrimView) {
         return makeOptions(container, null, scrimView);
     }
 
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView) {
+        final String eventId = "Components.ItemOptions.makeOptions:ViewGroup:ResourcesProvider:View";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(container, resourcesProvider, scrimView);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, container, resourcesProvider, scrimView);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((ViewGroup) kiwiEvent.args[0], (Theme.ResourcesProvider) kiwiEvent.args[1], (View) kiwiEvent.args[2]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView) {
         return new ItemOptions(container, resourcesProvider, scrimView, false, false);
     }
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback) {
+        final String eventId = "Components.ItemOptions.makeOptions:ViewGroup:ResourcesProvider:View:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(container, resourcesProvider, scrimView, swipeback);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, container, resourcesProvider, scrimView, swipeback);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((ViewGroup) kiwiEvent.args[0], (Theme.ResourcesProvider) kiwiEvent.args[1], (View) kiwiEvent.args[2], (boolean) kiwiEvent.args[3]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback) {
         return new ItemOptions(container, resourcesProvider, scrimView, swipeback, false);
     }
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback, boolean shownFromBottom) {
+        final String eventId = "Components.ItemOptions.makeOptions:ViewGroup:ResourcesProvider:View:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(container, resourcesProvider, scrimView, swipeback, shownFromBottom);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, container, resourcesProvider, scrimView, swipeback, shownFromBottom);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((ViewGroup) kiwiEvent.args[0], (Theme.ResourcesProvider) kiwiEvent.args[1], (View) kiwiEvent.args[2], (boolean) kiwiEvent.args[3], (boolean) kiwiEvent.args[4]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback, boolean shownFromBottom) {
         return new ItemOptions(container, resourcesProvider, scrimView, swipeback, shownFromBottom);
     }
     public static ItemOptions makeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback, boolean shownFromBottom, boolean useScrollView) {
+        final String eventId = "Components.ItemOptions.makeOptions:ViewGroup:ResourcesProvider:View:boolean:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalMakeOptions(container, resourcesProvider, scrimView, swipeback, shownFromBottom, useScrollView);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, container, resourcesProvider, scrimView, swipeback, shownFromBottom, useScrollView);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalMakeOptions((ViewGroup) kiwiEvent.args[0], (Theme.ResourcesProvider) kiwiEvent.args[1], (View) kiwiEvent.args[2], (boolean) kiwiEvent.args[3], (boolean) kiwiEvent.args[4], (boolean) kiwiEvent.args[5]));
+    }
+
+    private static ItemOptions kiwiOriginalMakeOptions(@NonNull ViewGroup container, @Nullable Theme.ResourcesProvider resourcesProvider, @NonNull View scrimView, boolean swipeback, boolean shownFromBottom, boolean useScrollView) {
         return new ItemOptions(container, resourcesProvider, scrimView, swipeback, shownFromBottom, useScrollView);
     }
 
@@ -1337,6 +1421,15 @@ public class ItemOptions {
         return this;
     }
     public ItemOptions show() {
+        final String eventId = "Components.ItemOptions.show";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalShow();
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        return (ItemOptions) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalShow());
+    }
+
+    private ItemOptions kiwiOriginalShow() {
         if (actionBarPopupWindow != null || linearLayout != null) {
             return this;
         }

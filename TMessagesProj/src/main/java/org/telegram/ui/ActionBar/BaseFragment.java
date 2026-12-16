@@ -8,6 +8,9 @@
 
 package org.telegram.ui.ActionBar;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -945,14 +948,41 @@ public abstract class BaseFragment {
     }
 
     public Dialog showDialog(Dialog dialog) {
+        final String eventId = "ActionBar.BaseFragment.showDialog:Dialog";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalShowDialog(dialog);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, dialog);
+        return (Dialog) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalShowDialog((Dialog) kiwiEvent.args[0]));
+    }
+
+    private Dialog kiwiOriginalShowDialog(Dialog dialog) {
         return showDialog(dialog, false, null);
     }
 
     public Dialog showDialog(Dialog dialog, Dialog.OnDismissListener onDismissListener) {
+        final String eventId = "ActionBar.BaseFragment.showDialog:Dialog:OnDismissListener";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalShowDialog(dialog, onDismissListener);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, dialog, onDismissListener);
+        return (Dialog) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalShowDialog((Dialog) kiwiEvent.args[0], (Dialog.OnDismissListener) kiwiEvent.args[1]));
+    }
+
+    private Dialog kiwiOriginalShowDialog(Dialog dialog, Dialog.OnDismissListener onDismissListener) {
         return showDialog(dialog, false, onDismissListener);
     }
 
     public Dialog showDialog(Dialog dialog, boolean allowInTransition, final Dialog.OnDismissListener onDismissListener) {
+        final String eventId = "ActionBar.BaseFragment.showDialog:Dialog:boolean:OnDismissListener";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalShowDialog(dialog, allowInTransition, onDismissListener);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, dialog, allowInTransition, onDismissListener);
+        return (Dialog) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalShowDialog((Dialog) kiwiEvent.args[0], (boolean) kiwiEvent.args[1], (Dialog.OnDismissListener) kiwiEvent.args[2]));
+    }
+
+    private Dialog kiwiOriginalShowDialog(Dialog dialog, boolean allowInTransition, final Dialog.OnDismissListener onDismissListener) {
         if (dialog == null || parentLayout == null || parentLayout.isTransitionAnimationInProgress() || parentLayout.isSwipeInProgress() || !allowInTransition && parentLayout.checkTransitionAnimation()) {
             return null;
         }

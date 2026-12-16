@@ -8,6 +8,9 @@
 
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpr;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -705,6 +708,17 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        final String eventId = "Components.ScrollSlidingTextTabStrip.dispatchDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDispatchDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalDispatchDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalDispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
         if (backgroundDrawable != null) {
             if (rectT.set(1f) < 1) {

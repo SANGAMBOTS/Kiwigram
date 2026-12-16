@@ -8,6 +8,9 @@
 
 package org.telegram.ui.ActionBar;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.find;
@@ -2055,6 +2058,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        final String eventId = "ActionBar.ActionBar.dispatchTouchEvent:MotionEvent";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalDispatchTouchEvent(ev);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, ev);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalDispatchTouchEvent((MotionEvent) kiwiEvent.args[0]));
+    }
+
+    private boolean kiwiOriginalDispatchTouchEvent(MotionEvent ev) {
         if (chatAvatarContainer != null && glassMode) {
             if (ev.getAction() == MotionEvent.ACTION_DOWN) {
                 final int x = (int) ev.getX();
@@ -2096,6 +2108,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        final String eventId = "ActionBar.ActionBar.onTouchEvent:MotionEvent";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalOnTouchEvent(event);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, event);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalOnTouchEvent((MotionEvent) kiwiEvent.args[0]));
+    }
+
+    private boolean kiwiOriginalOnTouchEvent(MotionEvent event) {
         if (forceSkipTouches) {
             return false;
         }
@@ -2433,6 +2454,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        final String eventId = "ActionBar.ActionBar.dispatchDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDispatchDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalDispatchDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalDispatchDraw(Canvas canvas) {
         if (drawSectionsBackground) {
             final int color = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), customHeaderAlpha / 255f);
 

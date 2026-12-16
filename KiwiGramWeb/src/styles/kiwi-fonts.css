@@ -1,0 +1,51 @@
+/* Keep musical marks and styled letters in the same shaping run. */
+@font-face {
+  font-family: "Kiwi Ornaments";
+
+  font-display: swap;
+  src: url("../assets/kiwi-type/kiwi-ornaments.woff2") format("woff2");
+  unicode-range: U+0280, U+0308, U+0ECD, U+20DE, U+FE27-FE28, U+1D000-1D1FF, U+1D400-1D7FF;
+}
+/* Use the full cmap of each fallback. Generic Latin unicode ranges omit stylized names. */
+@font-face {
+  font-family: "Kiwi Math";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans-math/files/noto-sans-math-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+2100-214F, U+2200-22FF, U+1D400-1D7FF;
+}
+
+@font-face {
+  font-family: "Kiwi Extended";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Kiwi Cyrillic";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-cyrillic-ext-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Kiwi Cherokee";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans-cherokee/files/noto-sans-cherokee-cherokee-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Kiwi Symbols";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Kiwi Symbols Two";
+
+  font-display: swap;
+  src: url("@fontsource/noto-sans-symbols-2/files/noto-sans-symbols-2-symbols-400-normal.woff2") format("woff2");
+}

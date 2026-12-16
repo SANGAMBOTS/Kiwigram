@@ -1,0 +1,274 @@
+[
+  {
+    "key": "beat_jump",
+    "title": "Beat bounce strength",
+    "choices": [
+      "Off (0%)",
+      "Soft (50%)",
+      "Normal (100%)",
+      "Strong (150%)",
+      "Max (200%)"
+    ],
+    "default": 2
+  },
+  {
+    "key": "beat_sens",
+    "title": "Bass sensitivity",
+    "choices": [
+      "Low",
+      "Normal",
+      "High",
+      "Very high"
+    ],
+    "default": 1
+  },
+  {
+    "key": "beat_off",
+    "title": "Beat sync timing",
+    "choices": [
+      "Auto",
+      "Earlier (\u221280 ms)",
+      "Slightly earlier (\u221240 ms)",
+      "Slightly later (+40 ms)",
+      "Later (+80 ms)"
+    ],
+    "default": 0
+  },
+  {
+    "key": "av_pulse",
+    "title": "Avatar beat pulse",
+    "choices": [
+      "Off (0%)",
+      "Soft (50%)",
+      "Normal (100%)",
+      "Strong (160%)"
+    ],
+    "default": 2
+  },
+  {
+    "key": "sys_music",
+    "title": "External players",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "bub_size",
+    "title": "Bubble size",
+    "choices": [
+      "Compact (85%)",
+      "Normal (100%)",
+      "Large (115%)",
+      "Extra large (130%)"
+    ],
+    "default": 1
+  },
+  {
+    "key": "orb_rad",
+    "title": "Orbit radius",
+    "choices": [
+      "Close (85%)",
+      "Normal (100%)",
+      "Wide (115%)"
+    ],
+    "default": 1
+  },
+  {
+    "key": "orb_spd",
+    "title": "Orbit speed",
+    "choices": [
+      "Slow (50%)",
+      "Normal (100%)",
+      "Fast (160%)",
+      "Very fast (220%)"
+    ],
+    "default": 1
+  },
+  {
+    "key": "bub_stretch",
+    "title": "Stretch elasticity",
+    "choices": [
+      "Off (0%)",
+      "Soft (60%)",
+      "Normal (100%)",
+      "Strong (150%)",
+      "Extreme (200%)"
+    ],
+    "default": 2
+  },
+  {
+    "key": "bub_bounce",
+    "title": "Wall bounce elasticity",
+    "choices": [
+      "Soft",
+      "Normal",
+      "Bouncy",
+      "Maximum"
+    ],
+    "default": 1
+  },
+  {
+    "key": "av_rim",
+    "title": "Avatar edge highlight",
+    "choices": [
+      "Near gifts only (iOS)",
+      "Full ring",
+      "Off"
+    ],
+    "default": 0
+  },
+  {
+    "key": "av_rim_col",
+    "title": "Avatar rim color",
+    "choices": [
+      "Gift color (iOS)",
+      "Vivid gift color",
+      "White"
+    ],
+    "default": 0
+  },
+  {
+    "key": "gift_patterns",
+    "title": "Gift backdrop & pattern",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "bubble_drag",
+    "title": "Drag & throw gifts",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "hdr_align",
+    "title": "Collapsed header title",
+    "choices": [
+      "Centered (13.2)",
+      "Left-aligned"
+    ],
+    "default": 0
+  },
+  {
+    "key": "glass_str",
+    "title": "Glass intensity",
+    "choices": [
+      "Balanced",
+      "Subtle",
+      "Strong"
+    ],
+    "default": 0
+  },
+  {
+    "key": "rim_style",
+    "title": "Button edge highlight",
+    "choices": [
+      "Normal",
+      "Bright",
+      "Off"
+    ],
+    "default": 0
+  },
+  {
+    "key": "gpu_glass",
+    "title": "GPU blur & refraction",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "nav_pills",
+    "title": "Glass header buttons",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "lower_labels",
+    "title": "Lowercase button labels",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "press_swell",
+    "title": "Elastic press feedback",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "exp_fade",
+    "title": "Expanded photo fade",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "exp_center",
+    "title": "Center expanded title",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "enabled",
+    "title": "Enable Profile V2",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "avatar_color",
+    "title": "Backdrop color from avatar",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "palette",
+    "title": "Palette",
+    "choices": [
+      "Auto",
+      "Vivid",
+      "Dark",
+      "Muted"
+    ],
+    "default": 0
+  },
+  {
+    "key": "classic_style",
+    "title": "Design style",
+    "choices": [
+      "Native",
+      "Classic"
+    ],
+    "default": 0
+  },
+  {
+    "key": "circle_btns",
+    "title": "Circular action buttons",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "liquid_glass",
+    "title": "Glass effect",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "glass_cards",
+    "title": "Translucent cards",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "beta_hdr",
+    "title": "Glass header (Beta)",
+    "choices": [],
+    "default": 0
+  },
+  {
+    "key": "gift_bubbles",
+    "title": "Gift bubbles",
+    "choices": [],
+    "default": 1
+  },
+  {
+    "key": "music_dance",
+    "title": "Music reaction",
+    "choices": [],
+    "default": 1
+  }
+]

@@ -8,6 +8,9 @@
 
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -2728,6 +2731,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        final String eventId = "Components.RecyclerListView.dispatchDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDispatchDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalDispatchDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalDispatchDraw(@NonNull Canvas canvas) {
         if (itemsEnterAnimator != null) {
             itemsEnterAnimator.dispatchDraw();
         }
@@ -3815,6 +3829,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private final static Path sectionBackgroundPath = new Path();
     private final static float[] radii = new float[8];
     public static void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
+        final String eventId = "Components.RecyclerListView.drawBackgroundRect:Canvas:RectF:float:float:float:ResourcesProvider";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDrawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, null, canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+        if (!kiwiEvent.handled()) kiwiOriginalDrawBackgroundRect((Canvas) kiwiEvent.args[0], (RectF) kiwiEvent.args[1], (float) kiwiEvent.args[2], (float) kiwiEvent.args[3], (float) kiwiEvent.args[4], (Theme.ResourcesProvider) kiwiEvent.args[5]);
+        kiwiEvent.finish(null);
+    }
+
+    private static void kiwiOriginalDrawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
         sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
         sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
         if (topRadius <= 0 && bottomRadius <= 0) {
@@ -3830,6 +3855,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
     public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
+        final String eventId = "Components.RecyclerListView.drawBackgroundRect:Canvas:RectF:float:float:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalDrawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas, rect, topRadius, bottomRadius, alpha);
+        if (!kiwiEvent.handled()) kiwiOriginalDrawBackgroundRect((Canvas) kiwiEvent.args[0], (RectF) kiwiEvent.args[1], (float) kiwiEvent.args[2], (float) kiwiEvent.args[3], (float) kiwiEvent.args[4]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalDrawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
         drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
     }
 

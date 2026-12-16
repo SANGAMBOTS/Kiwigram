@@ -8,6 +8,9 @@
 
 package org.telegram.ui;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -613,6 +616,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int delete_group = 45;
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
+    private static final int profile_v2_settings = 4901;
     private final static int send_money = 48;
 
     private Rect rect = new Rect();
@@ -1065,6 +1069,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void onDraw(Canvas canvas) {
+            final String eventId = "ProfileActivity$AvatarImageView.onDraw:Canvas";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalOnDraw(canvas);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+            if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalOnDraw(Canvas canvas) {
             int thisWidth = getMeasuredWidth();
             int thisHeight = getMeasuredHeight();
             boolean shouldDrawBlur = avatarsViewPager != null &&
@@ -1261,6 +1276,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public void setBackgroundColorId(MessagesController.PeerColor peerColor, boolean animated) {
+            final String eventId = "ProfileActivity$TopView.setBackgroundColorId:PeerColor:boolean";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalSetBackgroundColorId(peerColor, animated);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, peerColor, animated);
+            if (!kiwiEvent.handled()) kiwiOriginalSetBackgroundColorId((MessagesController.PeerColor) kiwiEvent.args[0], (boolean) kiwiEvent.args[1]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalSetBackgroundColorId(MessagesController.PeerColor peerColor, boolean animated) {
             if (peerColor != null) {
                 hasColorById = true;
                 color1 = peerColor.getBgColor1(Theme.isCurrentThemeDark());
@@ -1318,6 +1344,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private boolean emojiIsCollectible;
 
         public void setBackgroundEmojiId(long emojiId, boolean isCollectible, boolean animated) {
+            final String eventId = "ProfileActivity$TopView.setBackgroundEmojiId:long:boolean:boolean";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalSetBackgroundEmojiId(emojiId, isCollectible, animated);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, emojiId, isCollectible, animated);
+            if (!kiwiEvent.handled()) kiwiOriginalSetBackgroundEmojiId((long) kiwiEvent.args[0], (boolean) kiwiEvent.args[1], (boolean) kiwiEvent.args[2]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalSetBackgroundEmojiId(long emojiId, boolean isCollectible, boolean animated) {
             emoji.set(emojiId, animated);
             emoji.setColor(emojiColor);
             emojiIsCollectible = isCollectible;
@@ -1371,6 +1408,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void onDraw(Canvas canvas) {
+            final String eventId = "ProfileActivity$TopView.onDraw:Canvas";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalOnDraw(canvas);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+            if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalOnDraw(Canvas canvas) {
             if (!capturing) {
                 // the capture records this view's drawing, not its node
                 glassEngine.invalidate();
@@ -1589,6 +1637,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void onDraw(Canvas canvas) {
+            final String eventId = "ProfileActivity$OverlaysView.onDraw:Canvas";
+            if (!XposedBridge.listens(eventId)) {
+                kiwiOriginalOnDraw(canvas);
+                return;
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+            if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+            kiwiEvent.finish(null);
+        }
+
+        private void kiwiOriginalOnDraw(Canvas canvas) {
             for (int i = 0; i < 2; i++) {
                 if (pressedOverlayAlpha[i] > 0f) {
                     pressedOverlayGradient[i].setAlpha((int) (pressedOverlayAlpha[i] * 255));
@@ -2078,6 +2137,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     public ProfileActivity(Bundle args, SharedMediaLayout.SharedMediaPreloader preloader) {
         super(args);
+        KiwiProfilePlugin.init();
         sharedMediaPreloader = preloader;
 
         scrimBlur3Factory.setLinkedViewsRef(new ReferenceList<>());
@@ -2360,6 +2420,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        final String eventId = "ProfileActivity.onFragmentDestroy";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnFragmentDestroy();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnFragmentDestroy();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnFragmentDestroy() {
         super.onFragmentDestroy();
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onDestroy();
@@ -2442,6 +2513,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public ActionBar createActionBar(Context context) {
+        final String eventId = "ProfileActivity.createActionBar:Context";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalCreateActionBar(context);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, context);
+        return (ActionBar) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalCreateActionBar((Context) kiwiEvent.args[0]));
+    }
+
+    private ActionBar kiwiOriginalCreateActionBar(Context context) {
         BaseFragment lastFragment = parentLayout.getLastFragment();
         if (lastFragment instanceof ChatActivity && ((ChatActivity) lastFragment).themeDelegate != null && ((ChatActivity) lastFragment).themeDelegate.getCurrentTheme() != null && !((ChatActivity) lastFragment).themeDelegate.isGiftTheme()) {
             resourcesProvider = lastFragment.getResourceProvider();
@@ -2542,6 +2622,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public View createView(Context context) {
+        final String eventId = "ProfileActivity.createView:Context";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalCreateView(context);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, context);
+        return (View) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalCreateView((Context) kiwiEvent.args[0]));
+    }
+
+    private View kiwiOriginalCreateView(Context context) {
         Theme.createProfileResources(context);
         Theme.createChatResources(context, false);
         BaseFragment lastFragment = parentLayout.getLastFragment();
@@ -2676,6 +2765,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         presentFragment(fragment);
                     }
+                } else if (id == profile_v2_settings) {
+                    KiwiProfilePlugin.settings(getParentActivity());
                 } else if (id == edit_profile) {
                     presentFragment(new UserInfoActivity());
                 } else if (id == invite_to_group) {
@@ -6168,9 +6259,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getActionsExtraHeight() {
+        final String eventId = "ProfileActivity.getActionsExtraHeight";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalGetActionsExtraHeight();
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        return (int) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalGetActionsExtraHeight());
+    }
+
+    private int kiwiOriginalGetActionsExtraHeight() {
         return getActionsExtraHeight(true);
     }
     private int getActionsExtraHeight(boolean withPills) {
+        final String eventId = "ProfileActivity.getActionsExtraHeight:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalGetActionsExtraHeight(withPills);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, withPills);
+        return (int) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalGetActionsExtraHeight((boolean) kiwiEvent.args[0]));
+    }
+
+    private int kiwiOriginalGetActionsExtraHeight(boolean withPills) {
         if (userId != 0 && imageUpdater != null && !myProfile)
             return 0;
         return dp(74 + (withPills && (hasMusic || hasBalance) ? 25 : 0));
@@ -6404,6 +6513,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void setAvatarExpandProgress(float animatedFracture) {
+        final String eventId = "ProfileActivity.setAvatarExpandProgress:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalSetAvatarExpandProgress(animatedFracture);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, animatedFracture);
+        if (!kiwiEvent.handled()) kiwiOriginalSetAvatarExpandProgress((float) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalSetAvatarExpandProgress(float animatedFracture) {
         if (actionBar == null) {
             return;
         }
@@ -8058,6 +8178,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void setupHeaderGlass() {
+        final String eventId = "ProfileActivity.setupHeaderGlass";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalSetupHeaderGlass();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalSetupHeaderGlass();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalSetupHeaderGlass() {
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
         buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
         if (topView != null) {
@@ -8663,6 +8794,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void needLayout(boolean animated) {
+        final String eventId = "ProfileActivity.needLayout:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalNeedLayout(animated);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, animated);
+        if (!kiwiEvent.handled()) kiwiOriginalNeedLayout((boolean) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalNeedLayout(boolean animated) {
         // the capture records the header's images where they are
         glassEngine.invalidate();
         final int newTop = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight();
@@ -9795,6 +9937,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onResume() {
+        final String eventId = "ProfileActivity.onResume";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnResume();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnResume();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnResume() {
         super.onResume();
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onResume();
@@ -9844,6 +9997,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onPause() {
+        final String eventId = "ProfileActivity.onPause";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnPause();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnPause();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnPause() {
         super.onPause();
         if (undoView != null) {
             undoView.hide(true, 0);
@@ -9957,6 +10121,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onTransitionAnimationStart(boolean isOpen, boolean backward) {
+        final String eventId = "ProfileActivity.onTransitionAnimationStart:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnTransitionAnimationStart(isOpen, backward);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, isOpen, backward);
+        if (!kiwiEvent.handled()) kiwiOriginalOnTransitionAnimationStart((boolean) kiwiEvent.args[0], (boolean) kiwiEvent.args[1]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnTransitionAnimationStart(boolean isOpen, boolean backward) {
         super.onTransitionAnimationStart(isOpen, backward);
         isFragmentOpened = isOpen;
 
@@ -10004,6 +10179,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
+        final String eventId = "ProfileActivity.onTransitionAnimationEnd:boolean:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnTransitionAnimationEnd(isOpen, backward);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, isOpen, backward);
+        if (!kiwiEvent.handled()) kiwiOriginalOnTransitionAnimationEnd((boolean) kiwiEvent.args[0], (boolean) kiwiEvent.args[1]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnTransitionAnimationEnd(boolean isOpen, boolean backward) {
         if (isOpen && simpleActionBar != null) {
             simpleActionBar.setAlpha(1f);
         }
@@ -10055,6 +10241,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Keep
     public void setAvatarAnimationProgress(float progress) {
+        final String eventId = "ProfileActivity.setAvatarAnimationProgress:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalSetAvatarAnimationProgress(progress);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, progress);
+        if (!kiwiEvent.handled()) kiwiOriginalSetAvatarAnimationProgress((float) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalSetAvatarAnimationProgress(float progress) {
         avatarAnimationProgress = currentExpandAnimatorValue = progress;
         checkPhotoDescriptionAlpha();
         if (simpleActionBar != null) {
@@ -11418,10 +11615,32 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private float lastEmojiStatusProgress;
 
     private void updateEmojiStatusDrawableColor() {
+        final String eventId = "ProfileActivity.updateEmojiStatusDrawableColor";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalUpdateEmojiStatusDrawableColor();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalUpdateEmojiStatusDrawableColor();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalUpdateEmojiStatusDrawableColor() {
         updateEmojiStatusDrawableColor(lastEmojiStatusProgress);
     }
 
     private void updateEmojiStatusDrawableColor(float progress) {
+        final String eventId = "ProfileActivity.updateEmojiStatusDrawableColor:float";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalUpdateEmojiStatusDrawableColor(progress);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, progress);
+        if (!kiwiEvent.handled()) kiwiOriginalUpdateEmojiStatusDrawableColor((float) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalUpdateEmojiStatusDrawableColor(float progress) {
         final int fromColor;
         if (peerColor != null) {
             fromColor = ColorUtils.blendARGB(peerColor.getStoryColor1(Theme.isCurrentThemeDark()), 0xFFFFFFFF, 0.25f);
@@ -11479,6 +11698,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateMusicPosition() {
+        final String eventId = "ProfileActivity.updateMusicPosition";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalUpdateMusicPosition();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalUpdateMusicPosition();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalUpdateMusicPosition() {
         if (musicView == null || onlineTextView == null) {
             return;
         }
@@ -11505,6 +11735,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private MessagesController.PeerColor peerColor;
 
     private void updateProfileData(boolean reload) {
+        final String eventId = "ProfileActivity.updateProfileData:boolean";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalUpdateProfileData(reload);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, reload);
+        if (!kiwiEvent.handled()) kiwiOriginalUpdateProfileData((boolean) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalUpdateProfileData(boolean reload) {
         if (avatarContainer == null || nameTextView == null || getParentActivity() == null) {
             return;
         }
@@ -12228,6 +12469,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.addSubItem(add_photo, R.drawable.msg_addphoto, LocaleController.getString(R.string.AddPhoto));
                     }
                 }
+                otherItem.addSubItem(profile_v2_settings, R.drawable.menu_profile_colors, "iOS Profile V2");
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 updateEditColorIcon();
                 if (myProfile) {
@@ -15757,6 +15999,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public boolean isLightStatusBar() {
+        final String eventId = "ProfileActivity.isLightStatusBar";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalIsLightStatusBar();
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalIsLightStatusBar());
+    }
+
+    private boolean kiwiOriginalIsLightStatusBar() {
         int color;
         if (isPulledDown) {
             return false;
@@ -15784,6 +16035,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     float photoDescriptionProgress = -1;
 
     private void checkPhotoDescriptionAlpha() {
+        final String eventId = "ProfileActivity.checkPhotoDescriptionAlpha";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalCheckPhotoDescriptionAlpha();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalCheckPhotoDescriptionAlpha();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalCheckPhotoDescriptionAlpha() {
         if (playProfileAnimation == 1 && (!fragmentOpened || openAnimationInProgress)) {
             photoDescriptionProgress = 0;
         } else if (playProfileAnimation == 2 && (!fragmentOpened || openAnimationInProgress)) {
@@ -16640,6 +16902,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void showStarRatingBottomSheet(View ignoreView) {
+        final String eventId = "ProfileActivity.showStarRatingBottomSheet:View";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalShowStarRatingBottomSheet(ignoreView);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, ignoreView);
+        if (!kiwiEvent.handled()) kiwiOriginalShowStarRatingBottomSheet((View) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalShowStarRatingBottomSheet(View ignoreView) {
         final Context context = getContext();
         final TLRPC.UserFull userFull = getUserInfo();
         if (userFull == null || userFull.stars_rating == null) {
@@ -16956,6 +17229,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onThemeColorsChanged() {
+        final String eventId = "ProfileActivity.onThemeColorsChanged";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnThemeColorsChanged();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalOnThemeColorsChanged();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnThemeColorsChanged() {
         try {
             super.onThemeColorsChanged();
             actionBarBackgroundPaint.setColor(getThemedColor(Theme.key_listSelector));

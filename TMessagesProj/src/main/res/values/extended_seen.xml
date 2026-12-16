@@ -1,0 +1,11 @@
+<resources>
+    <string name="ExtendedSeenBy">Extended Seen By</string>
+    <string name="ExtendedSeen">Seen</string>
+    <string name="ExtendedReacted">Reacted</string>
+    <string name="ExtendedReplied">Replied</string>
+    <string name="ExtendedNoSeen">Telegram read receipts are unavailable for this message.</string>
+    <string name="ExtendedNoReactions">The reaction list is unavailable.</string>
+    <string name="ExtendedLocal">Only replies loaded in this chat are included.</string>
+    <string name="ExtendedPartial">Some activity may be missing.</string>
+    <string name="ExtendedEmpty">No participant activity to show.</string>
+</resources>

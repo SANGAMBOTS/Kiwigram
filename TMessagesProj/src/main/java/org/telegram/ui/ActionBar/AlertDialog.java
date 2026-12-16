@@ -8,6 +8,9 @@
 
 package org.telegram.ui.ActionBar;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -379,6 +382,17 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
     @Override
     public void show() {
+        final String eventId = "ActionBar.AlertDialog.show";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalShow();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalShow();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalShow() {
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
         dismissed = false;
         super.show();
@@ -2122,6 +2136,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
 
         public AlertDialog create() {
+            final String eventId = "ActionBar.AlertDialog$Builder.create";
+            if (!XposedBridge.listens(eventId)) {
+                return kiwiOriginalCreate();
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+            return (AlertDialog) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalCreate());
+        }
+
+        private AlertDialog kiwiOriginalCreate() {
             return alertDialog;
         }
 
@@ -2135,6 +2158,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
 
         public AlertDialog show() {
+            final String eventId = "ActionBar.AlertDialog$Builder.show";
+            if (!XposedBridge.listens(eventId)) {
+                return kiwiOriginalShow();
+            }
+            XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+            return (AlertDialog) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalShow());
+        }
+
+        private AlertDialog kiwiOriginalShow() {
             alertDialog.show();
             for (int i = 0; i < red.length; i++) {
                 if (!red[i]) continue;

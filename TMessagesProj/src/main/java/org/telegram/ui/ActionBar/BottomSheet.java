@@ -8,6 +8,9 @@
 
 package org.telegram.ui.ActionBar;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -1691,6 +1694,17 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     @Override
     public void show() {
+        final String eventId = "ActionBar.BottomSheet.show";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalShow();
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this);
+        if (!kiwiEvent.handled()) kiwiOriginalShow();
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalShow() {
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
         if (attachedFragment != null) {
             onCreateInternal();

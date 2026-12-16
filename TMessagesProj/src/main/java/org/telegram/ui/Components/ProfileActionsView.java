@@ -1,5 +1,8 @@
 package org.telegram.ui.Components;
 
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XC_MethodHook;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -105,6 +108,7 @@ public class ProfileActionsView extends View {
     public static final int KEY_EDIT_INFO = 16;
     public static final int KEY_SETTINGS = 17;
 
+    private final Paint profileRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean isApplying;
     private boolean isNotificationsEnabled;
 
@@ -223,6 +227,17 @@ public class ProfileActionsView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        final String eventId = "Components.ProfileActionsView.onMeasure:int:int";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnMeasure(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, widthMeasureSpec, heightMeasureSpec);
+        if (!kiwiEvent.handled()) kiwiOriginalOnMeasure((int) kiwiEvent.args[0], (int) kiwiEvent.args[1]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         setMeasuredDimension(
                 MeasureSpec.getSize(widthMeasureSpec),
                 MeasureSpec.makeMeasureSpec((int) (targetHeight + top + ypadding), MeasureSpec.EXACTLY)
@@ -243,6 +258,17 @@ public class ProfileActionsView extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        final String eventId = "Components.ProfileActionsView.onDraw:Canvas";
+        if (!XposedBridge.listens(eventId)) {
+            kiwiOriginalOnDraw(canvas);
+            return;
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, canvas);
+        if (!kiwiEvent.handled()) kiwiOriginalOnDraw((Canvas) kiwiEvent.args[0]);
+        kiwiEvent.finish(null);
+    }
+
+    private void kiwiOriginalOnDraw(@NonNull Canvas canvas) {
         glassUsed = 0;
         if (clipHeight >= 0f) {
             final float bottom = clipHeight - getY();
@@ -263,7 +289,8 @@ public class ProfileActionsView extends View {
         final float betweenPadding = xpadding / 2f;
         final float width = getItemWidth();
         float left = xpadding;
-        float r = getRoundRadius();
+        boolean roundActions = mode == MODE_USER || mode == MODE_MY_PROFILE;
+        float r = roundActions ? dp(18) : getRoundRadius();
 
         Action newFirstAction = null, newLastAction = null;
         int c = actions.size();
@@ -303,6 +330,19 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
+            if (roundActions) {
+                // Only change the visual surface. Keep the full cell available for taps and labels.
+                float cx = AndroidUtilities.rectTmp.centerX();
+                float radius = Math.min(r * action.getScale(), Math.min(AndroidUtilities.rectTmp.width(),
+                        AndroidUtilities.rectTmp.height()) * 0.5f);
+                float cy = AndroidUtilities.rectTmp.top + radius;
+                AndroidUtilities.rectTmp.set(cx - radius, cy - radius, cx + radius, cy + radius);
+                profileRim.setStyle(Paint.Style.STROKE);
+                profileRim.setStrokeWidth(dpf2(1));
+                profileRim.setColor(Color.WHITE);
+                profileRim.setAlpha((int) (90 * action.getAlpha() * alphaFraction1));
+                canvas.drawCircle(cx, cy, radius, profileRim);
+            }
             if (glassFactory != null) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
                 continue;
@@ -353,7 +393,7 @@ public class ProfileActionsView extends View {
 
         action.text.setMaxWidth(action.rect.width() - dp(2));
         action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
-        final float drawableTop = Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f));
+        final float drawableTop = mode == MODE_USER || mode == MODE_MY_PROFILE ? top + dp(6) : Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f));
         action.setBounds(
             (int) (cx - drawableR),
             (int) (drawableTop),
@@ -390,7 +430,9 @@ public class ProfileActionsView extends View {
 
         updateBounds(action);
 
-        final float textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
+        final float textY = mode == MODE_USER || mode == MODE_MY_PROFILE
+                ? Math.min(top + dp(38), action.rect.bottom - action.text.getHeight() * action.textScale)
+                : action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
         canvas.save();
         canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
         action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
@@ -478,6 +520,15 @@ public class ProfileActionsView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        final String eventId = "Components.ProfileActionsView.onTouchEvent:MotionEvent";
+        if (!XposedBridge.listens(eventId)) {
+            return kiwiOriginalOnTouchEvent(event);
+        }
+        XC_MethodHook.MethodHookParam kiwiEvent = XposedBridge.before(eventId, this, event);
+        return (boolean) kiwiEvent.finish(kiwiEvent.handled() ? null : kiwiOriginalOnTouchEvent((MotionEvent) kiwiEvent.args[0]));
+    }
+
+    private boolean kiwiOriginalOnTouchEvent(MotionEvent event) {
         if (currentHeight < dp(8)) {
             return false;
         }
