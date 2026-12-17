@@ -4369,6 +4369,42 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             dialogCell.avatarImage.getImageX2(), dialogCell.avatarImage.getImageY2()
                     );
                 }
+                if (view instanceof DialogCell && !onlySelect && !actionBar.isActionModeShowed()
+                        && !rightSlidingDialogContainer.hasFragment() && KiwigramConfig.previewBeforeOpening(currentAccount)) {
+                    DialogCell cell = (DialogCell) view;
+                    long previewId = cell.getDialogId();
+                    if (!cell.isDialogFolder() && !cell.isDialogCommunity() && previewId != 0
+                            && previewId != getUserConfig().getClientUserId() && !DialogObject.isEncryptedDialog(previewId)
+                            && !getMessagesController().isForum(previewId)
+                            && (DialogObject.isUserDialog(previewId) || (DialogObject.isChatDialog(previewId)
+                            && !ChatObject.isChannelAndNotMegaGroup(getMessagesController().getChat(-previewId))))) {
+                        MessageObject latest = cell.getMessage();
+                        CharSequence preview = latest != null && latest.getDialogId() == previewId
+                                && latest.messageOwner != null && !latest.didSpoilLoginCode()
+                                && !TextUtils.isEmpty(latest.messageText) ? latest.messageText.toString()
+                                : LocaleController.getString(R.string.KiwiPreviewUnavailable);
+                        if (latest != null && latest.messageOwner != null && latest.messageOwner.entities != null) {
+                            for (TLRPC.MessageEntity entity : latest.messageOwner.entities) {
+                                if (entity instanceof TLRPC.TL_messageEntitySpoiler) {
+                                    preview = LocaleController.getString(R.string.KiwiPreviewUnavailable);
+                                    break;
+                                }
+                            }
+                        }
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                        builder.setTitle(LocaleController.getString(R.string.KiwiPreviewTitle));
+                        builder.setMessage(preview);
+                        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                        builder.setPositiveButton(LocaleController.getString(R.string.KiwiOpenChat), (dialog, which) -> {
+                            int row = viewPage.listView.getChildAdapterPosition(cell);
+                            if (row >= 0 && cell.getDialogId() == previewId && cell.isAttachedToWindow()) {
+                                onItemClick(view, row, viewPage.dialogsAdapter, x, y);
+                            }
+                        });
+                        showDialog(builder.create());
+                        return;
+                    }
+                }
                 onItemClick(view, position, viewPage.dialogsAdapter, x, y);
             });
             viewPage.listView.setOnItemLongClickListener(new RecyclerListView.OnItemLongClickListenerExtended() {
@@ -13364,6 +13400,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         // Kiwigram Custom Features
+        io.addChecked(KiwigramConfig.previewBeforeOpening(currentAccount), R.drawable.msg_stories_stealth2,
+                LocaleController.getString(R.string.KiwiPreviewFirst), () ->
+                        KiwigramConfig.setPreviewBeforeOpening(currentAccount, !KiwigramConfig.previewBeforeOpening(currentAccount)));
         io.addChecked(KiwigramConfig.isGhostMode(currentAccount), R.drawable.msg_stories_stealth2, LocaleController.getString(R.string.GhostMode), () -> {
             KiwigramConfig.toggleGhostMode(currentAccount);
             if (activity != null) {

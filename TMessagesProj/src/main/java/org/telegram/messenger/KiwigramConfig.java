@@ -213,6 +213,18 @@ public class KiwigramConfig {
         }
     }
 
+    public static boolean previewBeforeOpening(int account) {
+        long viewer = UserConfig.getInstance(account).getClientUserId();
+        return viewer != 0 && MessagesController.getMainSettings(account).getBoolean("kiwiPreview_" + viewer, false);
+    }
+
+    public static void setPreviewBeforeOpening(int account, boolean enabled) {
+        long viewer = UserConfig.getInstance(account).getClientUserId();
+        if (viewer != 0) {
+            MessagesController.getMainSettings(account).edit().putBoolean("kiwiPreview_" + viewer, enabled).apply();
+        }
+    }
+
     public static boolean isGhostMode(int account) {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);

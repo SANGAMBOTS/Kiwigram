@@ -35,6 +35,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
 
     private int rowCount;
     private int masterHeaderRow;
+    private int previewRow, lastSeenPrivacyRow, previewInfoRow;
     private int masterGhostRow;
     private int masterGhostDetailRow;
 
@@ -74,6 +75,9 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         rowCount = 0;
 
         masterHeaderRow = rowCount++;
+        previewRow = rowCount++;
+        lastSeenPrivacyRow = rowCount++;
+        previewInfoRow = rowCount++;
         masterGhostRow = rowCount++;
         masterGhostDetailRow = rowCount++;
 
@@ -117,7 +121,12 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         listView.setOnItemClickListener((view, position) -> {
-            if (position == masterGhostRow) {
+            if (position == previewRow) {
+                KiwigramConfig.setPreviewBeforeOpening(currentAccount, !KiwigramConfig.previewBeforeOpening(currentAccount));
+                listAdapter.notifyItemChanged(position);
+            } else if (position == lastSeenPrivacyRow) {
+                presentFragment(new PrivacyControlActivity(org.telegram.messenger.ContactsController.PRIVACY_RULES_TYPE_LASTSEEN));
+            } else if (position == masterGhostRow) {
                 KiwigramConfig.toggleGhostMode(currentAccount);
                 listAdapter.notifyDataSetChanged();
             } else if (position == seenGhostRow) {
@@ -181,7 +190,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == masterGhostRow
+            return position == previewRow || position == lastSeenPrivacyRow || position == masterGhostRow
                     || position == seenGhostRow
                     || position == onlineGhostRow
                     || position == typingGhostRow
@@ -194,10 +203,10 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == masterHeaderRow || position == featuresHeaderRow || position == vcHeaderRow) {
                 return TYPE_HEADER;
-            } else if (position == masterGhostRow || position == seenGhostRow || position == onlineGhostRow
+            } else if (position == previewRow || position == masterGhostRow || position == seenGhostRow || position == onlineGhostRow
                     || position == typingGhostRow || position == recordingGhostRow || position == storyGhostRow) {
                 return TYPE_CHECK;
-            } else if (position == vcGhostSubmenuRow) {
+            } else if (position == lastSeenPrivacyRow || position == vcGhostSubmenuRow) {
                 return TYPE_SETTINGS;
             } else {
                 return TYPE_INFO;
@@ -236,7 +245,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
                     if (position == masterHeaderRow) {
                         headerCell.setText(LocaleController.getString(R.string.GhostMode));
                     } else if (position == featuresHeaderRow) {
-                        headerCell.setText(LocaleController.getString(R.string.GhostModeDescription));
+                        headerCell.setText(LocaleController.getString(R.string.GhostMode));
                     } else if (position == vcHeaderRow) {
                         headerCell.setText(LocaleController.getString(R.string.VcGhost));
                     }
@@ -245,17 +254,21 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
                 case TYPE_CHECK:
                     TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                     boolean master = KiwigramConfig.isGhostMode(currentAccount);
-                    if (position == masterGhostRow) {
+                    if (position == previewRow) {
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KiwiPreviewFirst),
+                                LocaleController.getString(R.string.KiwiPreviewFirstInfo),
+                                KiwigramConfig.previewBeforeOpening(currentAccount), false, true);
+                    } else if (position == masterGhostRow) {
                         checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.GhostMode),
-                                master ? "Enabled: Active privacy protections running" : "Disabled: All Ghost protections stopped",
+                                master ? "Enabled for selected options on this device" : "Disabled for the switches below",
                                 master, false, false);
                     } else if (position == seenGhostRow) {
                         boolean raw = KiwigramConfig.getRawSeenGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Stealth read enabled" : "Disabled");
+                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Other devices can send receipts." : "Disabled");
                         checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.SeenGhost), status, raw, false, true);
                     } else if (position == onlineGhostRow) {
                         boolean raw = KiwigramConfig.getRawOnlineGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Online presence hidden" : "Disabled");
+                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Check Last Seen above." : "Disabled");
                         checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.OnlineGhost), status, raw, false, true);
                     } else if (position == typingGhostRow) {
                         boolean raw = KiwigramConfig.getRawTypingGhost(currentAccount);
@@ -274,7 +287,9 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
 
                 case TYPE_SETTINGS:
                     TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
-                    if (position == vcGhostSubmenuRow) {
+                    if (position == lastSeenPrivacyRow) {
+                        settingsCell.setText(LocaleController.getString(R.string.PrivacyLastSeen), false);
+                    } else if (position == vcGhostSubmenuRow) {
                         boolean invisible = KiwigramConfig.isVcInvisibleListener(currentAccount);
                         settingsCell.setTextAndValue(LocaleController.getString(R.string.VcGhost),
                                 invisible ? LocaleController.getString(R.string.NotificationsOn) : LocaleController.getString(R.string.NotificationsOff), false);
@@ -283,7 +298,9 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
 
                 case TYPE_INFO:
                     TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
-                    if (position == masterGhostDetailRow) {
+                    if (position == previewInfoRow) {
+                        infoCell.setText(LocaleController.getString(R.string.KiwiPreviewNote));
+                    } else if (position == masterGhostDetailRow) {
                         infoCell.setText(LocaleController.getString(R.string.GhostModeDescription));
                     } else if (position == featuresDetailRow) {
                         infoCell.setText(LocaleController.getString(R.string.SeenGhostDetail));
