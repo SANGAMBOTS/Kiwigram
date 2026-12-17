@@ -9,10 +9,12 @@ import captureEscKeyListener from '../../../util/captureEscKeyListener';
 
 import useCurrentOrPrev from '../../../hooks/useCurrentOrPrev';
 import useHistoryBack from '../../../hooks/useHistoryBack';
+import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
 
 import Wallpaper from '../../common/Wallpaper';
 import MessageList from '../../middle/MessageList';
+import Button from '../../ui/Button';
 import Modal from '../../ui/Modal';
 import QuickPreviewModalHeader from './QuickPreviewModalHeader';
 
@@ -23,6 +25,7 @@ export type OwnProps = {
 };
 
 type StateProps = {
+  previewBeforeOpening?: boolean;
   // Only used to tell `MessageList` whether the default background is active
   customBackground?: string;
   backgroundColor?: string;
@@ -30,6 +33,7 @@ type StateProps = {
 
 const QuickPreviewModal = ({
   modal,
+  previewBeforeOpening,
   customBackground,
   backgroundColor,
 }: OwnProps & StateProps) => {
@@ -37,6 +41,7 @@ const QuickPreviewModal = ({
     closeQuickPreview, openChat, openThread, openNewsFeedPost,
   } = getActions();
 
+  const lang = useLang();
   const chatId = modal?.chatId;
   const threadId = modal?.threadId;
   const isOpen = Boolean(chatId);
@@ -79,7 +84,11 @@ const QuickPreviewModal = ({
       className={styles.root}
       contentClassName={styles.content}
     >
-      <Wallpaper className={styles.column} isStatic onClick={handleContentClick}>
+      <Wallpaper
+        className={previewBeforeOpening ? styles.previewColumn : styles.column}
+        isStatic
+        onClick={previewBeforeOpening ? undefined : handleContentClick}
+      >
         <div className={styles.messagesLayout}>
           <MessageList
             chatId={renderingChatId}
@@ -93,6 +102,12 @@ const QuickPreviewModal = ({
           />
         </div>
       </Wallpaper>
+      {previewBeforeOpening && (
+        <div className={styles.previewActions}>
+          <Button isText onClick={handleClose}>{lang('Close')}</Button>
+          <Button onClick={handleContentClick}>{lang('SavedOpenChat')}</Button>
+        </div>
+      )}
     </Modal>
   );
 };
@@ -101,6 +116,7 @@ export default memo(withGlobal<OwnProps>((global): Complete<StateProps> => {
   const { background: customBackground, backgroundColor } = selectChatWallpaperSettings(global) || {};
 
   return {
+    previewBeforeOpening: global.settings.byKey.previewBeforeOpening,
     customBackground,
     backgroundColor,
   };

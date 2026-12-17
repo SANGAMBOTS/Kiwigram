@@ -42,6 +42,7 @@ type StateProps = {
   shouldArchiveAndMuteNewNonContact?: boolean;
   shouldNewNonContactPeersRequirePremium?: boolean;
   shouldChargeForMessages: boolean;
+  previewBeforeOpening?: boolean;
   canDisplayChatInTitle?: boolean;
   isCurrentUserFrozen?: boolean;
   needAgeVideoVerification?: boolean;
@@ -69,6 +70,7 @@ const SettingsPrivacy = ({
   shouldArchiveAndMuteNewNonContact,
   shouldNewNonContactPeersRequirePremium,
   shouldChargeForMessages,
+  previewBeforeOpening,
   canDisplayChatInTitle,
   canSetPasscode,
   needAgeVideoVerification,
@@ -87,6 +89,7 @@ const SettingsPrivacy = ({
     loadGlobalPrivacySettings,
     updateGlobalPrivacySettings,
     loadWebAuthorizations,
+    setSettingOption,
     setSharedSettingOption,
     openSettingsScreen,
     loadAccountDaysTtl,
@@ -276,6 +279,23 @@ const SettingsPrivacy = ({
         )}
       </Island>
 
+      <IslandTitle>KiwiGram</IslandTitle>
+      <Island>
+        <Row
+          title={lang('LastSeenTitle')}
+          subtitle={getVisibilityValue(privacy.lastSeen)}
+          subtitleDir="auto"
+          dividerInset={RowDividerInset.Edge}
+          onClick={() => openSettingsScreen({ screen: SettingsScreens.PrivacyLastSeen })}
+        />
+        <Checkbox
+          label="Preview before opening"
+          subLabel="Preview DMs and groups from the chat list. Open Chat can mark messages as read. Other devices work normally."
+          checked={Boolean(previewBeforeOpening)}
+          onCheck={(checked: boolean) => setSettingOption({ previewBeforeOpening: checked })}
+        />
+      </Island>
+
       <IslandTitle dir={lang.isRtl ? 'rtl' : undefined}>{lang('PrivacyTitle')}</IslandTitle>
       <Island>
         <Row
@@ -284,13 +304,6 @@ const SettingsPrivacy = ({
           subtitleDir="auto"
           dividerInset={RowDividerInset.Edge}
           onClick={() => openSettingsScreen({ screen: SettingsScreens.PrivacyPhoneNumber })}
-        />
-        <Row
-          title={lang('LastSeenTitle')}
-          subtitle={getVisibilityValue(privacy.lastSeen)}
-          subtitleDir="auto"
-          dividerInset={RowDividerInset.Edge}
-          onClick={() => openSettingsScreen({ screen: SettingsScreens.PrivacyLastSeen })}
         />
         <Row
           title={lang('PrivacyProfilePhotoTitle')}
@@ -479,6 +492,7 @@ export default memo(withGlobal<OwnProps>(
       shouldChargeForMessages,
       needAgeVideoVerification: Boolean(appConfig.needAgeVideoVerification),
       privacy,
+      previewBeforeOpening: global.settings.byKey.previewBeforeOpening,
       canDisplayChatInTitle,
       canSetPasscode: selectCanSetPasscode(global),
       isCurrentUserFrozen,

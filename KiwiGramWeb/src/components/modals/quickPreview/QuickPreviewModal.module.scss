@@ -28,7 +28,8 @@
 }
 
 // Analogue of `#MiddleColumn` from MiddleColumn.module.scss
-.column {
+.column,
+.previewColumn {
   cursor: pointer;
 
   position: relative;
@@ -56,4 +57,19 @@
   :global(.MessageList) {
     margin-top: 0;
   }
+}
+
+.previewColumn {
+  cursor: default;
+  flex: 1;
+  min-height: 0;
+}
+
+.previewActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+
+  padding: 0.75rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
