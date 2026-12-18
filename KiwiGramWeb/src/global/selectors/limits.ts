@@ -1,10 +1,12 @@
 import type { ApiLimitType } from '../../api/types';
 import type { GlobalState } from '../types';
 
+import { MULTIACCOUNT_MAX_SLOTS } from '../../config';
 import { DEFAULT_LIMITS } from '../../limits';
 import { selectIsCurrentUserPremium } from './users';
 
 export function selectCurrentLimit<T extends GlobalState>(global: T, limit: ApiLimitType) {
+  if (limit === 'moreAccounts') return MULTIACCOUNT_MAX_SLOTS;
   const { appConfig } = global;
   const { limits } = appConfig;
 
@@ -17,6 +19,7 @@ export function selectCurrentLimit<T extends GlobalState>(global: T, limit: ApiL
 }
 
 export function selectPremiumLimit<T extends GlobalState>(global: T, limit: ApiLimitType) {
+  if (limit === 'moreAccounts') return MULTIACCOUNT_MAX_SLOTS;
   const { appConfig } = global;
   if (!appConfig) return DEFAULT_LIMITS[limit][1];
 
