@@ -2831,6 +2831,10 @@ async function sendMessage<T extends GlobalState>(global: T, params: SendMessage
   await sendWithUploadProgress(global, Boolean(params.attachment), (progressCallback) => (
     callApi('sendMessage', params, progressCallback)
   ), params.localMessage);
+
+  if (getGlobal().settings.byKey.ghostModeUltra) {
+    void callApi('updateIsOnline', false);
+  }
 }
 
 export async function sendEphemeralMessages<T extends GlobalState>(

@@ -517,7 +517,19 @@ public class ConnectionsManager extends BaseController {
         return null;
     }
 
+    private boolean isActivityTriggeringRequest(TLObject object) {
+        return object instanceof TLRPC.TL_messages_sendMessage
+                || object instanceof TLRPC.TL_messages_sendMedia
+                || object instanceof TLRPC.TL_messages_sendMultiMedia
+                || object instanceof TLRPC.TL_messages_forwardMessages
+                || object instanceof TLRPC.TL_messages_sendReaction
+                || object instanceof TLRPC.TL_messages_sendEncrypted
+                || object instanceof TLRPC.TL_messages_sendEncryptedFile
+                || object instanceof TLRPC.TL_messages_sendEncryptedMultiMedia;
+    }
+
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        final boolean shouldForceOfflineAfterSend = isActivityTriggeringRequest(object);
         TLObject suppressedResponse = checkGhostSuppression(object);
         if (suppressedResponse != null) {
             FileLog.d("[KiwigramGhost] Suppressed outgoing request " + object.getClass().getSimpleName() + " for account " + currentAccount);
@@ -611,6 +623,11 @@ public class ConnectionsManager extends BaseController {
                         }
                         if (finalResponse != null) {
                             finalResponse.freeResources();
+                        }
+                        if (shouldForceOfflineAfterSend && finalError == null && org.telegram.messenger.KiwigramConfig.isOnlineGhost(currentAccount)) {
+                            org.telegram.tgnet.tl.TL_account.updateStatus offlineReq = new org.telegram.tgnet.tl.TL_account.updateStatus();
+                            offlineReq.offline = true;
+                            sendRequest(offlineReq, null);
                         }
                     });
                 } catch (Exception e) {
