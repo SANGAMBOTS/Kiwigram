@@ -40,6 +40,12 @@ struct LoginRequest {
 }
 
 #[derive(Deserialize)]
+struct SessionLoginRequest {
+    session_id: String,
+    csrf_token: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct LikeRequest {
     media_id: String,
     liked: Option<bool>,
@@ -259,6 +265,92 @@ async fn ig_login(
     )
 }
 
+async fn ig_session_login(
+    State(state): State<AppState>,
+    Json(req): Json<SessionLoginRequest>,
+) -> (StatusCode, Json<Value>) {
+    let session_id = req.session_id.trim();
+    if session_id.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "ok": false, "error": "session_id is required" })),
+        );
+    }
+
+    let jar = Arc::new(Jar::default());
+    if let Ok(url) = "https://www.instagram.com/".parse() {
+        jar.add_cookie_str(&format!("sessionid={}; Domain=.instagram.com; Path=/", session_id), &url);
+        if let Some(csrf) = &req.csrf_token {
+            if !csrf.trim().is_empty() {
+                jar.add_cookie_str(&format!("csrftoken={}; Domain=.instagram.com; Path=/", csrf.trim()), &url);
+            }
+        }
+    }
+
+    let client = match build_client(jar.clone()) {
+        Ok(c) => c,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+            )
+        }
+    };
+
+    let _ = client.get("https://www.instagram.com/").send().await;
+    let csrf = extract_csrf(&jar);
+
+    let user_resp = client
+        .get("https://www.instagram.com/api/v1/accounts/current_user/?edit=true")
+        .headers(default_headers(&csrf))
+        .send()
+        .await;
+
+    let username = match user_resp {
+        Ok(r) if r.status().is_success() => {
+            let json: Value = r.json().await.unwrap_or_else(|_| serde_json::json!({}));
+            json.get("user")
+                .and_then(|u| u.get("username"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("instagram")
+                .to_string()
+        }
+        Ok(r) => {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(serde_json::json!({
+                    "ok": false,
+                    "error": format!("Invalid or expired Instagram sessionid (HTTP {})", r.status())
+                })),
+            )
+        }
+        Err(e) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+            )
+        }
+    };
+
+    let token = Uuid::new_v4().to_string();
+    let session = IgSession {
+        client,
+        jar,
+        csrf_token: csrf,
+        username: username.clone(),
+    };
+    state.sessions.write().unwrap().insert(token.clone(), session);
+
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "ok": true,
+            "session_token": token,
+            "username": username
+        })),
+    )
+}
+
 async fn ig_reels(State(state): State<AppState>, headers: HeaderMap) -> (StatusCode, Json<Value>) {
     let token = match bearer_token(&headers) {
         Some(t) => t,
@@ -430,6 +522,7 @@ async fn main() {
     let app = Router::new()
         .route("/health", get(health))
         .route("/api/ig/login", post(ig_login))
+        .route("/api/ig/session", post(ig_session_login))
         .route("/api/ig/reels", get(ig_reels))
         .route("/api/ig/reel/:code", get(ig_single_reel))
         .route("/api/ig/like", post(ig_like))

@@ -3,30 +3,16 @@ import {
 } from '@teact';
 import { getActions, withGlobal } from '../../../global';
 
-import type { ApiChat, ApiMessage, ApiVideo } from '../../../api/types';
+import type { ApiChat } from '../../../api/types';
 import { MAIN_THREAD_ID } from '../../../api/types';
 
 import { getChatTitle } from '../../../global/helpers';
-import { getMediaFormat, getMessageMediaHash } from '../../../global/helpers/messageMedia';
-import * as mediaLoader from '../../../util/mediaLoader';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
 
 import Modal from '../../ui/Modal';
 
 import './InstaReelsModal.scss';
-
-type ChannelReel = {
-  key: string;
-  chatId: string;
-  messageId: number;
-  channelTitle: string;
-  channelUsername?: string;
-  caption?: string;
-  video: ApiVideo;
-  mediaHash?: string;
-  reactionCount: number;
-};
 
 type IgReelItem = {
   id: string;
@@ -49,9 +35,9 @@ type OwnProps = {
 type StateProps = {
   chatsById: Record<string, ApiChat>;
   activeChatIds: string[];
-  messagesByChatId: Record<string, { byId: Record<number, ApiMessage> }>;
 };
 
+const OFFICIAL_INSTAGRAM_LOGIN_URL = 'https://www.instagram.com/accounts/login/';
 const OFFICIAL_INSTAGRAM_REELS_URL = 'https://www.instagram.com/reels/';
 const STORAGE_API_URL = 'kiwigram_ig_api_url';
 const STORAGE_SESSION = 'kiwigram_ig_session';
@@ -64,138 +50,27 @@ const extractReelCode = (url?: string) => {
   return match?.[1];
 };
 
-const ReelVideoSlide = ({
-  reel,
-  isActive,
-  isPreload,
-  isMuted,
-  onToggleMute,
-  onDoubleTap,
-  onShare,
-}: {
-  reel: ChannelReel;
-  isActive: boolean;
-  isPreload: boolean;
-  isMuted: boolean;
-  onToggleMute: () => void;
-  onDoubleTap: () => void;
-  onShare: () => void;
-}) => {
-  const [srcUrl, setSrcUrl] = useState<string | undefined>(undefined);
-  const [liked, setLiked] = useState(false);
-  const [showBurst, setShowBurst] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const lastTapRef = useRef<number>(0);
-
-  useEffect(() => {
-    if ((!isActive && !isPreload) || !reel.mediaHash || srcUrl) return;
-    let cancelled = false;
-    const format = getMediaFormat(reel.video, 'inline');
-    void mediaLoader.fetch(reel.mediaHash, format).then((blobUrl) => {
-      if (!cancelled && blobUrl) {
-        setSrcUrl(blobUrl);
-      }
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isActive, isPreload, reel.mediaHash, reel.video, srcUrl]);
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (isActive) {
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-    }
-  }, [isActive, srcUrl]);
-
-  const handleVideoTap = useLastCallback(() => {
-    const now = Date.now();
-    if (now - lastTapRef.current < 280) {
-      setLiked(true);
-      setShowBurst(true);
-      window.setTimeout(() => setShowBurst(false), 680);
-      onDoubleTap();
-    } else {
-      onToggleMute();
-    }
-    lastTapRef.current = now;
-  });
-
-  return (
-    <div className="ig-reel-slide">
-      {srcUrl ? (
-        <video
-          ref={videoRef}
-          src={srcUrl}
-          className="ig-reel-video"
-          loop
-          playsInline
-          preload={isActive || isPreload ? 'auto' : 'metadata'}
-          muted={isMuted}
-          onClick={handleVideoTap}
-        />
-      ) : (
-        <div style={{ color: '#f5c451', fontSize: '13px' }}>Loading KiwiGram Reel...</div>
-      )}
-      {showBurst && <div className="ig-heart-burst">♥</div>}
-      <div className="ig-reel-overlay">
-        <div className="ig-author">{reel.channelTitle}</div>
-        {reel.caption && <div className="ig-caption">{reel.caption}</div>}
-      </div>
-      <div className="ig-reel-actions">
-        <button
-          type="button"
-          className={`ig-action-btn ${liked ? 'liked' : ''}`}
-          onClick={() => {
-            setLiked((v) => !v);
-            onDoubleTap();
-          }}
-        >
-          <span>♥</span>
-          <span>{reel.reactionCount + (liked ? 1 : 0)}</span>
-        </button>
-        <button type="button" className="ig-action-btn" onClick={onShare}>
-          <span>➤</span>
-          <span>Share</span>
-        </button>
-        <button type="button" className="ig-action-btn" onClick={onToggleMute}>
-          <span>{isMuted ? '🔇' : '🔊'}</span>
-        </button>
-      </div>
-    </div>
-  );
-};
-
 const InstaReelsModal = ({
   isOpen,
   initialReelUrl,
   onClose,
   chatsById,
   activeChatIds,
-  messagesByChatId,
 }: OwnProps & StateProps) => {
-  const { sendMessage, toggleReaction, showNotification } = getActions();
+  const { sendMessage, showNotification } = getActions();
   const lang = useLang();
 
-  const [mode, setMode] = useState<'ig_feed' | 'kiwigram' | 'instagram'>(initialReelUrl ? 'ig_feed' : 'ig_feed');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [mode, setMode] = useState<'ig_feed' | 'instagram'>('ig_feed');
   const [isMuted, setIsMuted] = useState(false);
   const [shareUrlToSend, setShareUrlToSend] = useState<string | undefined>(undefined);
   const [customIgLink, setCustomIgLink] = useState(initialReelUrl || '');
   const [shareQuery, setShareQuery] = useState('');
 
-  // Instagram Login & Scraped Feed State
   const [apiUrl, setApiUrl] = useState<string>(() => localStorage.getItem(STORAGE_API_URL) || DEFAULT_API_URL);
   const [showApiBox, setShowApiBox] = useState(false);
   const [igSession, setIgSession] = useState<string>(() => localStorage.getItem(STORAGE_SESSION) || '');
   const [igUsername, setIgUsername] = useState<string>(() => localStorage.getItem(STORAGE_USERNAME) || '');
-  const [loginId, setLoginId] = useState('');
-  const [loginPass, setLoginPass] = useState('');
-  const [twoFactorCode, setTwoFactorCode] = useState('');
-  const [needs2FA, setNeeds2FA] = useState(false);
+  const [sessionIdInput, setSessionIdInput] = useState('');
   const [igLoading, setIgLoading] = useState(false);
   const [igError, setIgError] = useState('');
   const [igReels, setIgReels] = useState<IgReelItem[]>([]);
@@ -218,7 +93,9 @@ const InstaReelsModal = ({
       setIgReels(data.reels || []);
       setIgIndex(0);
     } catch (err: any) {
-      setIgError(err?.message || 'Unable to load Instagram feed');
+      setIgError(err?.message === 'Failed to fetch'
+        ? `Rust backend (${normalizedApiUrl}) connect nahi hua. Upar "API" button par click karke apna deployed Rust backend URL daalein.`
+        : (err?.message || 'Unable to load Instagram feed'));
     } finally {
       setIgLoading(false);
     }
@@ -261,44 +138,35 @@ const InstaReelsModal = ({
     }
   }, [isOpen, initialReelUrl, igSession, igReels.length, fetchIgFeed, fetchIgSingleReel]);
 
-  const handleIgLogin = useLastCallback(async (e: React.FormEvent) => {
+  const handleSessionConnect = useLastCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!loginId.trim() || !loginPass) {
-      setIgError('Instagram Username/ID aur Password enter karein.');
+    if (!sessionIdInput.trim()) {
+      setIgError('Instagram sessionid paste karein.');
       return;
     }
     localStorage.setItem(STORAGE_API_URL, normalizedApiUrl);
     setIgLoading(true);
     setIgError('');
     try {
-      const res = await fetch(`${normalizedApiUrl}/api/ig/login`, {
+      const res = await fetch(`${normalizedApiUrl}/api/ig/session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: loginId.trim(),
-          password: loginPass,
-          verification_code: needs2FA ? twoFactorCode.trim() : undefined,
-        }),
+        body: JSON.stringify({ session_id: sessionIdInput.trim() }),
       });
       const data = await res.json();
-      if (data.needs_2fa) {
-        setNeeds2FA(true);
-        setIgError('2FA code required. Enter the code sent by Instagram.');
-        return;
-      }
       if (!res.ok || !data.ok || !data.session_token) {
-        throw new Error(data.error || 'Login failed');
+        throw new Error(data.error || 'Invalid sessionid');
       }
       localStorage.setItem(STORAGE_SESSION, data.session_token);
-      localStorage.setItem(STORAGE_USERNAME, data.username || loginId.trim());
+      localStorage.setItem(STORAGE_USERNAME, data.username || 'instagram');
       setIgSession(data.session_token);
-      setIgUsername(data.username || loginId.trim());
-      setLoginPass('');
-      setTwoFactorCode('');
-      setNeeds2FA(false);
+      setIgUsername(data.username || 'instagram');
+      setSessionIdInput('');
       await fetchIgFeed(data.session_token);
     } catch (err: any) {
-      setIgError(err?.message || 'Backend connection failed. Check API URL.');
+      setIgError(err?.message === 'Failed to fetch'
+        ? `Rust backend (${normalizedApiUrl}) connect nahi hua. Upar "API" button par click karke apna deployed Rust backend URL daalein.`
+        : (err?.message || 'Session connect failed'));
     } finally {
       setIgLoading(false);
     }
@@ -335,35 +203,6 @@ const InstaReelsModal = ({
     }
   });
 
-  const channelReels = useMemo<ChannelReel[]>(() => {
-    const items: ChannelReel[] = [];
-    activeChatIds.forEach((chatId) => {
-      const chat = chatsById[chatId];
-      if (!chat) return;
-      const chatMsgs = messagesByChatId[chatId]?.byId;
-      if (!chatMsgs) return;
-      Object.values(chatMsgs).forEach((msg) => {
-        const video = msg.content?.video;
-        if (!video || video.isRound) return;
-        const mediaHash = getMessageMediaHash(msg, 'inline');
-        if (!mediaHash) return;
-        const reactionCount = (msg.reactions?.results || []).reduce((acc, r) => acc + r.count, 0);
-        items.push({
-          key: `${chatId}_${msg.id}`,
-          chatId,
-          messageId: msg.id,
-          channelTitle: getChatTitle(lang, chat),
-          channelUsername: chat.usernames?.[0]?.username,
-          caption: msg.content?.text?.text,
-          video,
-          mediaHash,
-          reactionCount,
-        });
-      });
-    });
-    return items.slice(0, 40);
-  }, [activeChatIds, chatsById, messagesByChatId, lang]);
-
   const shareChats = useMemo(() => {
     const q = shareQuery.trim().toLowerCase();
     return activeChatIds
@@ -373,15 +212,6 @@ const InstaReelsModal = ({
       .slice(0, 30);
   }, [activeChatIds, chatsById, shareQuery, lang]);
 
-  const handleScroll = useLastCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    if (!el.clientHeight) return;
-    const nextIdx = Math.round(el.scrollTop / el.clientHeight);
-    if (nextIdx !== activeIndex) {
-      setActiveIndex(nextIdx);
-    }
-  });
-
   const handleIgScroll = useLastCallback((e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     if (!el.clientHeight) return;
@@ -389,14 +219,6 @@ const InstaReelsModal = ({
     if (nextIdx !== igIndex) {
       setIgIndex(nextIdx);
     }
-  });
-
-  const handleDoubleTapReaction = useLastCallback((reel: ChannelReel) => {
-    toggleReaction({
-      chatId: reel.chatId,
-      messageId: reel.messageId,
-      reaction: { type: 'emoji', emoticon: '❤️' },
-    });
   });
 
   const handleShareToChat = useLastCallback((chatId: string) => {
@@ -443,7 +265,7 @@ const InstaReelsModal = ({
               type="text"
               value={apiUrl}
               onChange={(e) => setApiUrl((e.target as HTMLInputElement).value)}
-              placeholder="IG Backend API URL (e.g. https://your-api.onrender.com)"
+              placeholder="Rust Backend API URL (e.g. https://your-rust-api.onrender.com)"
             />
             <button
               type="button"
@@ -464,14 +286,7 @@ const InstaReelsModal = ({
             className={`ig-mode-tab ${mode === 'ig_feed' ? 'active' : ''}`}
             onClick={() => setMode('ig_feed')}
           >
-            IG Feed
-          </button>
-          <button
-            type="button"
-            className={`ig-mode-tab ${mode === 'kiwigram' ? 'active' : ''}`}
-            onClick={() => setMode('kiwigram')}
-          >
-            TG Channels ({channelReels.length})
+            Instagram Reels
           </button>
           <button
             type="button"
@@ -484,32 +299,27 @@ const InstaReelsModal = ({
 
         {mode === 'ig_feed' ? (
           !igSession ? (
-            <form className="ig-official-box" onSubmit={handleIgLogin}>
-              <h3>Login Instagram on KiwiGram</h3>
-              <p>Apni Instagram ID aur Password se login karein — aapki feed se Reels scrape hokar yahin KiwiGram par chalengi.</p>
+            <form className="ig-official-box" onSubmit={handleSessionConnect}>
+              <h3>Connect Instagram via Session</h3>
+              <p>1. Pehle official Instagram par login karein. 2. Browser cookies se apna `sessionid` copy karke niche paste karein — koi password enter nahi karna hoga.</p>
+              <a
+                href={OFFICIAL_INSTAGRAM_LOGIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ig-secondary-btn"
+                style={{ textAlign: 'center', textDecoration: 'none' }}
+              >
+                1. Open Official Instagram Login ↗
+              </a>
               <input
                 type="text"
-                value={loginId}
-                onChange={(e) => setLoginId((e.target as HTMLInputElement).value)}
-                placeholder="Instagram Username / ID"
+                value={sessionIdInput}
+                onChange={(e) => setSessionIdInput((e.target as HTMLInputElement).value)}
+                placeholder="2. Paste Instagram sessionid cookie"
               />
-              <input
-                type="password"
-                value={loginPass}
-                onChange={(e) => setLoginPass((e.target as HTMLInputElement).value)}
-                placeholder="Password"
-              />
-              {needs2FA && (
-                <input
-                  type="text"
-                  value={twoFactorCode}
-                  onChange={(e) => setTwoFactorCode((e.target as HTMLInputElement).value)}
-                  placeholder="2FA Code"
-                />
-              )}
               {igError && <div style={{ color: '#ff6b6b', fontSize: '12.5px' }}>{igError}</div>}
               <button type="submit" className="ig-primary-btn" disabled={igLoading}>
-                {igLoading ? 'Logging in...' : 'Login & Load My Reels'}
+                {igLoading ? 'Connecting...' : 'Fetch & Play My Reels'}
               </button>
             </form>
           ) : igLoading && igReels.length === 0 ? (
@@ -582,33 +392,6 @@ const InstaReelsModal = ({
               ))}
             </div>
           )
-        ) : mode === 'kiwigram' ? (
-          channelReels.length > 0 ? (
-            <div className="ig-feed-scroll" onScroll={handleScroll}>
-              {channelReels.map((reel, idx) => (
-                <ReelVideoSlide
-                  key={reel.key}
-                  reel={reel}
-                  isActive={idx === activeIndex}
-                  isPreload={idx === activeIndex + 1}
-                  isMuted={isMuted}
-                  onToggleMute={() => setIsMuted((m) => !m)}
-                  onDoubleTap={() => handleDoubleTapReaction(reel)}
-                  onShare={() => {
-                    const link = reel.channelUsername
-                      ? `https://t.me/${reel.channelUsername}/${reel.messageId}`
-                      : (reel.caption || `KiwiGram Reel from ${reel.channelTitle}`);
-                    setShareUrlToSend(link);
-                  }}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="ig-official-box">
-              <h3>No Channel Videos Loaded Yet</h3>
-              <p>Apne kisi bhi Telegram Channel ya Group ko open karein jisme videos hain — KiwiGram Reels automatically un videos ka vertical feed bana dega.</p>
-            </div>
-          )
         ) : (
           <div className="ig-official-box">
             <h3>Official Instagram Reels</h3>
@@ -677,6 +460,5 @@ export default memo(withGlobal<OwnProps>(
   (global): StateProps => ({
     chatsById: global.chats.byId,
     activeChatIds: global.chats.listIds.active || [],
-    messagesByChatId: global.messages.byChatId,
   }),
 )(InstaReelsModal));
