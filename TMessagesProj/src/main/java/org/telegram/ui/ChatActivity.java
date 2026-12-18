@@ -13276,6 +13276,9 @@ public class ChatActivity extends BaseFragment implements
         if (undoView == null) {
             return;
         }
+        if (threadId == getThreadId() && !isSecretChat() && (currentChat == null || !currentChat.noforwards)) {
+            HistoryCollapseView.play(chatListView);
+        }
         undoView.showWithAction(dialog_id, UndoView.ACTION_CLEAR, () -> {
             if (!pinnedMessageIds.isEmpty()) {
                 SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);

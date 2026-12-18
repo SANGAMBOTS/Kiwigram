@@ -1,5 +1,5 @@
 import { memo } from '../../lib/teact/teact';
-import { getActions, withGlobal } from '../../global';
+import { getActions, getGlobal, withGlobal } from '../../global';
 
 import type { ApiChat, ApiUser } from '../../api/types';
 import type { RegularLangKey } from '../../types/language';
@@ -12,8 +12,11 @@ import {
   isChatSuperGroup,
   isUserBot,
 } from '../../global/helpers';
-import { selectIsChatWithSelf, selectUser } from '../../global/selectors';
+import {
+  selectCanAnimateInterface, selectCurrentMessageList, selectIsChatWithSelf, selectUser,
+} from '../../global/selectors';
 import { isUserId } from '../../util/entities/ids';
+import playHistoryCollapse from './helpers/playHistoryCollapse';
 import renderText from './helpers/renderText';
 
 import useLang from '../../hooks/useLang';
@@ -76,14 +79,21 @@ const DeleteChatModal = ({
   const contactName = getUserFirstOrLastName(lang, contactUser);
   const chatTitle = getChatTitle(lang, chat);
 
+  function clearHistory(shouldDeleteForAll: boolean) {
+    const global = getGlobal();
+    const visible = selectCurrentMessageList(global)?.chatId === chat.id;
+    deleteHistory({ chatId: chat.id, shouldDeleteForAll });
+    if (visible && selectCanAnimateInterface(global)) playHistoryCollapse();
+  }
+
   const handleDeleteForAll = useLastCallback(() => {
-    deleteHistory({ chatId: chat.id, shouldDeleteForAll: true });
+    clearHistory(true);
 
     onClose();
   });
 
   const handleDeleteAndStop = useLastCallback(() => {
-    deleteHistory({ chatId: chat.id, shouldDeleteForAll: true });
+    clearHistory(true);
     blockUser({ userId: chat.id });
 
     onClose();
@@ -93,13 +103,13 @@ const DeleteChatModal = ({
     if (isSavedDialog) {
       deleteSavedHistory({ chatId: chat.id });
     } else if (isPrivateChat) {
-      deleteHistory({ chatId: chat.id, shouldDeleteForAll: false });
+      clearHistory(false);
     } else if (isBasicGroup) {
       if (chat.isOwner) {
-        deleteHistory({ chatId: chat.id, shouldDeleteForAll: true });
+        clearHistory(true);
         deleteChat({ chatId: chat.id });
       } else {
-        deleteHistory({ chatId: chat.id, shouldDeleteForAll: false });
+        clearHistory(false);
         deleteChatUser({ chatId: chat.id, userId: currentUserId! });
       }
     } else if ((isChannel || isSuperGroup) && !chat.isOwner) {
