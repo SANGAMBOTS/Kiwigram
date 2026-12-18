@@ -117,7 +117,6 @@ type StateProps = {
   typingStatusByPeerId?: Record<string, ApiTypingStatus>;
   withInterfaceAnimations?: boolean;
   communityFullInfo?: ApiChatFullInfo;
-  previewBeforeOpening?: boolean;
   currentUserId: string;
   isSynced?: boolean;
   isAccountFrozen?: boolean;
@@ -155,7 +154,6 @@ const Chat = ({
   communityFullInfo,
   isSavedDialog,
   currentUserId,
-  previewBeforeOpening,
   isPreview,
   previewMessageId,
   className,
@@ -325,9 +323,7 @@ const Chat = ({
   });
 
   const handleClick = useLastCallback((e: React.MouseEvent) => {
-    const shouldPreview = previewBeforeOpening && !isSelected && chatId !== currentUserId
-      && (chat?.type === 'chatTypePrivate' || chat?.type === 'chatTypeBasicGroup' || chat?.type === 'chatTypeSuperGroup');
-    if ((e.altKey || shouldPreview) && !isSavedDialog && !isForum && !isPreview && !isCommunity) {
+    if (e.altKey && !isSavedDialog && !isForum && !isPreview && !isCommunity) {
       e.preventDefault();
       openQuickPreview({ id: chatId });
       return;
@@ -667,7 +663,6 @@ export default memo(withGlobal<OwnProps>(
       typingStatusByPeerId,
       withInterfaceAnimations: selectCanAnimateInterface(global),
       currentUserId: global.currentUserId!,
-      previewBeforeOpening: global.settings.byKey.previewBeforeOpening,
       topicsInfo,
       readState: selectThreadReadState(global, chatId, MAIN_THREAD_ID),
       isSynced: global.isSynced,
