@@ -7,7 +7,7 @@ import type { ApiChat, ApiMessage } from '../../../api/types';
 import { MAIN_THREAD_ID } from '../../../api/types';
 
 import { getChatTitle } from '../../../global/helpers';
-import { getMediaFormat, getMessageMediaHash } from '../../../global/helpers/media';
+import { getMediaFormat, getMessageMediaHash } from '../../../global/helpers/messageMedia';
 import * as mediaLoader from '../../../util/mediaLoader';
 import useLang from '../../../hooks/useLang';
 import useLastCallback from '../../../hooks/useLastCallback';
