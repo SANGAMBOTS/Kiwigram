@@ -1,4 +1,4 @@
-import { memo, useEffect } from '@teact';
+import { memo, useEffect, useLayoutEffect } from '@teact';
 import { getActions, withGlobal } from '../../../global';
 
 import type { TabState } from '../../../global/types';
@@ -16,6 +16,7 @@ import Wallpaper from '../../common/Wallpaper';
 import MessageList from '../../middle/MessageList';
 import Button from '../../ui/Button';
 import Modal from '../../ui/Modal';
+import Portal from '../../ui/Portal';
 import QuickPreviewModalHeader from './QuickPreviewModalHeader';
 
 import styles from './QuickPreviewModal.module.scss';
@@ -65,6 +66,18 @@ const QuickPreviewModal = ({
 
   useEffect(() => isOpen ? captureEscKeyListener(handleClose) : undefined, [isOpen, handleClose]);
 
+  useLayoutEffect(() => {
+    if (!previewBeforeOpening || !isOpen) return undefined;
+
+    const column = document.getElementById('MiddleColumn');
+    if (!column || column.inert) return undefined;
+
+    column.inert = true;
+    return () => {
+      column.inert = false;
+    };
+  }, [previewBeforeOpening, isOpen]);
+
   useHistoryBack({
     isActive: isOpen,
     onBack: handleClose,
@@ -76,6 +89,51 @@ const QuickPreviewModal = ({
     return undefined;
   }
 
+  const messages = (
+    <Wallpaper
+      className={previewBeforeOpening ? styles.previewColumn : styles.column}
+      chatId={renderingChatId}
+      isStatic
+      onClick={previewBeforeOpening ? undefined : handleContentClick}
+    >
+      <div className={styles.messagesLayout}>
+        <MessageList
+          key={renderingChatId}
+          chatId={renderingChatId}
+          threadId={renderingThreadId || MAIN_THREAD_ID}
+          type="thread"
+          canPost={false}
+          hasFooter={false}
+          isReady
+          withDefaultBg={Boolean(!customBackground && !backgroundColor)}
+          isQuickPreview
+        />
+      </div>
+    </Wallpaper>
+  );
+
+  if (previewBeforeOpening) {
+    if (!isOpen) return undefined;
+
+    return (
+      <Portal containerSelector="#Main" className={styles.page}>
+        <div className={styles.content}>
+          <QuickPreviewModalHeader
+            chatId={renderingChatId}
+            threadId={renderingThreadId}
+            onClose={handleClose}
+            fullPage
+          />
+          {messages}
+          <div className={styles.previewActions}>
+            <span>Ghost Preview ? Opening chat may mark messages as read.</span>
+            <Button fluid onClick={handleContentClick}>{lang('SavedOpenChat')}</Button>
+          </div>
+        </div>
+      </Portal>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -84,30 +142,7 @@ const QuickPreviewModal = ({
       className={styles.root}
       contentClassName={styles.content}
     >
-      <Wallpaper
-        className={previewBeforeOpening ? styles.previewColumn : styles.column}
-        isStatic
-        onClick={previewBeforeOpening ? undefined : handleContentClick}
-      >
-        <div className={styles.messagesLayout}>
-          <MessageList
-            chatId={renderingChatId}
-            threadId={renderingThreadId || MAIN_THREAD_ID}
-            type="thread"
-            canPost={false}
-            hasFooter={false}
-            isReady
-            withDefaultBg={Boolean(!customBackground && !backgroundColor)}
-            isQuickPreview
-          />
-        </div>
-      </Wallpaper>
-      {previewBeforeOpening && (
-        <div className={styles.previewActions}>
-          <Button isText onClick={handleClose}>{lang('Close')}</Button>
-          <Button onClick={handleContentClick}>{lang('SavedOpenChat')}</Button>
-        </div>
-      )}
+      {messages}
     </Modal>
   );
 };

@@ -290,7 +290,7 @@ const SettingsPrivacy = ({
         />
         <Checkbox
           label="Ghost Preview"
-          subLabel="Use Quick Preview from the chat menu or Alt+click. Require Open Chat to leave preview and enter the chat. A normal tap opens the chat and can mark messages as read."
+          subLabel="Tap a DM or group to preview messages. Opening the chat to reply can mark them as read. Already open chats stay live."
           checked={Boolean(previewBeforeOpening)}
           onCheck={(checked: boolean) => setSettingOption({ previewBeforeOpening: checked })}
         />

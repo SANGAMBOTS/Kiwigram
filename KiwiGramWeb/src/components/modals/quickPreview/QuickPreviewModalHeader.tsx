@@ -28,6 +28,7 @@ type OwnProps = {
   chatId: string;
   threadId?: ThreadId;
   onClose: VoidFunction;
+  fullPage?: boolean;
 };
 
 type StateProps = {
@@ -56,6 +57,7 @@ const QuickPreviewModalHeader = ({
   messagesCount,
   unreadCount,
   hasUnreadMark,
+  fullPage,
   onClose,
 }: OwnProps & StateProps) => {
   const lang = useLang();
@@ -82,7 +84,7 @@ const QuickPreviewModalHeader = ({
 
   return (
     <div className={styles.root}>
-      {Boolean(unreadCount || hasUnreadMark) && (
+      {!fullPage && Boolean(unreadCount || hasUnreadMark) && (
         <Button
           round
           color="translucent"
@@ -96,11 +98,11 @@ const QuickPreviewModalHeader = ({
       <Button
         round
         color="translucent"
-        size="tiny"
+        size={fullPage ? 'smaller' : 'tiny'}
         ariaLabel={lang('Close')}
         onClick={onClose}
-        className={styles.closeButton}
-        iconName="close"
+        className={fullPage ? undefined : styles.closeButton}
+        iconName={fullPage ? 'arrow-left' : 'close'}
       />
       <div className="modal-title">
         <div className={styles.chatInfoOverride}>
