@@ -3212,9 +3212,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             proxyMenuSubItem.setContentDescription(getString(R.string.ProxySettings));
 
             passcodeItem = menu.addItem(1, R.drawable.outline_header_lock_24);
-            ActionBarMenuItem instaReelsItem = menu.addItem(9001, R.drawable.msg_video);
-            instaReelsItem.setContentDescription("Instagram Reels");
-            instaReelsItem.setOnClickListener(v -> presentFragment(new InstaReelsActivity()));
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
 
             downloadsItem = menu.addItem(3, new ColorDrawable(Color.TRANSPARENT));

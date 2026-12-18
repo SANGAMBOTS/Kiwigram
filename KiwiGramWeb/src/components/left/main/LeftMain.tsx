@@ -71,7 +71,7 @@ const LeftMain = ({
   isAccountFrozen,
   isFoldersSidebarShown,
 }: OwnProps) => {
-  const { openLeftColumnContent, openSettingsScreen } = getActions();
+  const { openLeftColumnContent } = getActions();
   const [isNewChatButtonShown, setIsNewChatButtonShown] = useState(IS_TOUCH_ENV);
   const [tauriUpdate, setTauriUpdate] = useState<Update>();
   const [isTauriUpdateDownloading, setIsTauriUpdateDownloading] = useState(false);
@@ -277,40 +277,6 @@ const LeftMain = ({
         onNewGroup={handleSelectNewGroup}
         isAccountFrozen={isAccountFrozen}
       />
-      <div className="kiwi-bottom-nav">
-        <button
-          type="button"
-          className={`kiwi-nav-btn ${content === LeftColumnContent.ChatList ? 'gold' : ''}`}
-          onClick={() => openLeftColumnContent({ contentKey: LeftColumnContent.ChatList })}
-        >
-          <span>💬</span>
-          <span>Chats</span>
-        </button>
-        <button
-          type="button"
-          className="kiwi-nav-btn gold"
-          onClick={() => window.dispatchEvent(new CustomEvent('kiwigram:open-ig-reels', { detail: {} }))}
-        >
-          <span>▶</span>
-          <span>Reels</span>
-        </button>
-        <button
-          type="button"
-          className={`kiwi-nav-btn ${content === LeftColumnContent.Contacts ? 'gold' : ''}`}
-          onClick={handleSelectContacts}
-        >
-          <span>👥</span>
-          <span>Contacts</span>
-        </button>
-        <button
-          type="button"
-          className="kiwi-nav-btn"
-          onClick={() => openSettingsScreen({})}
-        >
-          <span>⚙</span>
-          <span>Settings</span>
-        </button>
-      </div>
     </div>
   );
 };

@@ -366,11 +366,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsView.addView(tabs[index]);
             tabsView.setViewVisible(view, true, false);
         }
-
-        GlassTabView reelsTab = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.KiwiReels);
-        reelsTab.setOnClickListener(v -> presentFragment(new InstaReelsActivity()));
-        tabsView.addView(reelsTab);
-        tabsView.setViewVisible(reelsTab, true, false);
         checkUi_callTabVisible(getUserConfig().showCallsTab, false);
 
         selectTab(viewPager.getCurrentPosition(), false);
