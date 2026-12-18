@@ -4,7 +4,7 @@
     <string name="AppNameBeta">Kiwigram Beta</string>
     <string name="AppDescription">Kiwigram Android Client</string>
     <!-- Kiwigram custom strings -->
-    <string name="KiwiPreviewFirst">Preview before opening</string>
+    <string name="KiwiPreviewFirst">Ghost Preview</string>
     <string name="KiwiPreviewFirstInfo">Show the latest message before opening a DM or group.</string>
     <string name="KiwiPreviewTitle">Message preview</string>
     <string name="KiwiPreviewUnavailable">No text preview is available. Open the chat to continue.</string>
@@ -15,7 +15,7 @@
     <string name="GhostModeDisabled">Ghost Mode disabled</string>
     <string name="GhostModeDescription">Preview and Last Seen work independently of the switches below. Telegram may still show you online when you interact.</string>
     <string name="SeenGhost">Seen Ghost</string>
-    <string name="SeenGhostDetail">For a preview without entering a chat, use Preview before opening. Read receipts already sent cannot be undone.</string>
+    <string name="SeenGhostDetail">For a preview without entering a chat, use Ghost Preview. Read receipts already sent cannot be undone.</string>
     <string name="OnlineGhost">Online Ghost</string>
     <string name="OnlineGhostDetail">Suppress online presence updates so your account appears offline.</string>
     <string name="TypingGhost">Typing Ghost</string>

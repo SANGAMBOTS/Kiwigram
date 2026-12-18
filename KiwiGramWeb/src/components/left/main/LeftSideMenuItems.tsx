@@ -61,6 +61,7 @@ type StateProps = {
   animationLevel: AnimationLevel;
   currentUser?: ApiUser;
   theme: ThemeKey;
+  previewBeforeOpening: boolean;
   canInstall?: boolean;
   attachBots: GlobalState['attachMenu']['bots'];
   accountsTotalLimit: number;
@@ -75,6 +76,7 @@ const LeftSideMenuItems = ({
   archiveSettings,
   animationLevel,
   theme,
+  previewBeforeOpening,
   canInstall,
   attachBots,
   currentUser,
@@ -94,6 +96,7 @@ const LeftSideMenuItems = ({
 }: OwnProps & StateProps) => {
   const {
     openChat,
+    setSettingOption,
     setSharedSettingOption,
     updatePerformanceSettings,
     openChatByUsername,
@@ -256,6 +259,13 @@ const LeftSideMenuItems = ({
       >
         {lang('MenuSettings')}
       </MenuItem>
+      <MenuItem
+        icon="lock"
+        onClick={() => setSettingOption({ previewBeforeOpening: !previewBeforeOpening })}
+      >
+        <span className="menu-item-name">Ghost Preview</span>
+        <Switcher id="ghost-preview" label="Ghost Preview" checked={previewBeforeOpening} noAnimation />
+      </MenuItem>
       <NestedMenuItem
         icon="more"
         footer={footer}
@@ -349,6 +359,7 @@ export default memo(withGlobal<OwnProps>(
       currentUserId,
       currentUser: selectUser(global, currentUserId!),
       theme: selectTheme(global),
+      previewBeforeOpening: Boolean(global.settings.byKey.previewBeforeOpening),
       animationLevel,
       canInstall: Boolean(tabState.canInstall),
       archiveSettings,

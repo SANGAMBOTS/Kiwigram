@@ -31,6 +31,13 @@ html[data-kiwi~="glass"] {
     backdrop-filter: blur(14px) saturate(130%);
   }
 
+  @media (pointer: coarse) {
+    &[data-kiwi~="blur"] :is(.MiddleHeader, .RightHeader) {
+      background-color: var(--color-background);
+      backdrop-filter: none;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     &[data-kiwi~="press"] :is(.Button.round, .ListItem-button, .Tab):active { scale: 1.025; }
   }

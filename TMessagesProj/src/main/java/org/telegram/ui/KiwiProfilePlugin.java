@@ -63,12 +63,15 @@ public final class KiwiProfilePlugin {
             if (state == null) return;
             android.util.LongSparseArray<?> items = (android.util.LongSparseArray<?>) bubbles.get(state);
             long held = grabbed.getLong(state);
+            boolean orbiting = false;
             for (int i = 0; i < items.size(); i++) {
                 if (held != 0 && items.keyAt(i) == held) continue;
                 Object bubble = items.valueAt(i);
-                if (bubble != null) angle.setFloat(bubble, angle.getFloat(bubble) + delta);
+                if (bubble == null) continue;
+                angle.setFloat(bubble, angle.getFloat(bubble) + delta);
+                orbiting = true;
             }
-            if (items.size() > 0) view.postInvalidateOnAnimation();
+            if (orbiting) view.postInvalidateOnAnimation();
         }
     }
 

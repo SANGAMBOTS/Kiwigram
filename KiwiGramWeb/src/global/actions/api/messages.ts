@@ -2815,7 +2815,7 @@ function setUploadProgress(messageKey: MessageKey, progress: number | undefined)
 
 async function sendMessage<T extends GlobalState>(global: T, params: SendMessageParams) {
   // @optimization
-  if (params.replyInfo || IS_IOS) {
+  if (params.attachment && (params.replyInfo || IS_IOS)) {
     await rafPromise();
   }
 

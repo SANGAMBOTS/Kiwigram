@@ -289,7 +289,7 @@ const SettingsPrivacy = ({
           onClick={() => openSettingsScreen({ screen: SettingsScreens.PrivacyLastSeen })}
         />
         <Checkbox
-          label="Preview before opening"
+          label="Ghost Preview"
           subLabel="Preview DMs and groups from the chat list. Open Chat can mark messages as read. Other devices work normally."
           checked={Boolean(previewBeforeOpening)}
           onCheck={(checked: boolean) => setSettingOption({ previewBeforeOpening: checked })}
