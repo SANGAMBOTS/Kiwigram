@@ -3,7 +3,7 @@ import {
 } from '@teact';
 import { getActions, withGlobal } from '../../../global';
 
-import type { ApiChat, ApiMessage } from '../../../api/types';
+import type { ApiChat, ApiMessage, ApiVideo } from '../../../api/types';
 import { MAIN_THREAD_ID } from '../../../api/types';
 
 import { getChatTitle } from '../../../global/helpers';
@@ -23,6 +23,7 @@ type ChannelReel = {
   channelTitle: string;
   channelUsername?: string;
   caption?: string;
+  video: ApiVideo;
   mediaHash?: string;
   reactionCount: number;
 };
@@ -67,15 +68,16 @@ const ReelVideoSlide = ({
   useEffect(() => {
     if ((!isActive && !isPreload) || !reel.mediaHash || srcUrl) return;
     let cancelled = false;
-    void mediaLoader.fetch(reel.mediaHash, getMediaFormat(undefined, 'progressive')).then((blobUrl) => {
+    const format = getMediaFormat(reel.video, 'inline');
+    void mediaLoader.fetch(reel.mediaHash, format).then((blobUrl) => {
       if (!cancelled && blobUrl) {
         setSrcUrl(blobUrl);
       }
-    });
+    }).catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [isActive, isPreload, reel.mediaHash, srcUrl]);
+  }, [isActive, isPreload, reel.mediaHash, reel.video, srcUrl]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -190,6 +192,7 @@ const InstaReelsModal = ({
           channelTitle: getChatTitle(lang, chat),
           channelUsername: chat.usernames?.[0]?.username,
           caption: msg.content?.text?.text,
+          video,
           mediaHash,
           reactionCount,
         });
