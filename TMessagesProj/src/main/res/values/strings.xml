@@ -15,6 +15,7 @@
     <string name="GhostModeDisabled">Ghost Mode disabled</string>
     <string name="GhostModeDescription">Preview and Last Seen work independently of the switches below. Telegram may still show you online when you interact.</string>
     <string name="GhostModeUltra">Ghost Mode Ultra</string>
+    <string name="KiwiReels">Reels</string>
     <string name="GhostModeUltraEnabled">Ghost Mode Ultra enabled</string>
     <string name="GhostModeUltraDisabled">Ghost Mode Ultra disabled</string>
     <string name="GhostModeUltraDetail">Blocks View Once triggers, hides Last Seen, and keeps your account appearing offline even while online.</string>

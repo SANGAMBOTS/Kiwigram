@@ -3519,6 +3519,16 @@ addActionHandler('openUrl', async (global, actions, payload): Promise<void> => {
   const urlWithProtocol = ensureProtocol(url);
   const parsedUrl = new URL(urlWithProtocol);
 
+  if (parsedUrl.hostname.includes('instagram.com')) {
+    const reelMatch = parsedUrl.pathname.match(/^\/(?:reel|reels)\/([A-Za-z0-9_-]+)/i);
+    if (reelMatch) {
+      window.dispatchEvent(new CustomEvent('kiwigram:open-ig-reels', {
+        detail: { code: reelMatch[1], url: urlWithProtocol },
+      }));
+      return;
+    }
+  }
+
   if (linkContext?.type === 'message') {
     const { chatId, threadId, messageId } = linkContext;
     actions.reportFeedMessageEvent({

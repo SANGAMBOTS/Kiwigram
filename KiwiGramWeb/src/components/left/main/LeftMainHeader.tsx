@@ -1,5 +1,5 @@
 import {
-  memo, useEffect, useMemo,
+  memo, useEffect, useMemo, useState,
 } from '../../../lib/teact/teact';
 import { getActions, withGlobal } from '../../../global';
 
@@ -37,6 +37,7 @@ import Button from '../../ui/Button';
 import SearchInput from '../../ui/SearchInput';
 import ShowTransition from '../../ui/ShowTransition';
 import ConnectionStatusOverlay from '../ConnectionStatusOverlay';
+import InstaReelsModal from '../../modals/instaReels/InstaReelsModal';
 import StatusButton from './StatusButton';
 
 import './LeftMainHeader.scss';
@@ -109,6 +110,18 @@ const LeftMainHeader = ({
 
   const lang = useLang();
   const { isMobile } = useAppLayout();
+  const [isInstaReelsOpen, setIsInstaReelsOpen] = useState(false);
+  const [initialReelUrl, setInitialReelUrl] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const customEvent = event as CustomEvent<{ url?: string }>;
+      setInitialReelUrl(customEvent.detail?.url);
+      setIsInstaReelsOpen(true);
+    };
+    window.addEventListener('kiwigram:open-ig-reels', handler);
+    return () => window.removeEventListener('kiwigram:open-ig-reels', handler);
+  }, []);
 
   const areContactsVisible = content === LeftColumnContent.Contacts;
   const hasMenu = content === LeftColumnContent.ChatList;
@@ -285,6 +298,18 @@ const LeftMainHeader = ({
           />
         </SearchInput>
         {isCurrentUserPremium && <StatusButton />}
+        <button
+          type="button"
+          className="ig-header-trigger"
+          aria-label="Instagram Reels"
+          title="Instagram Reels"
+          onClick={() => {
+            setInitialReelUrl(undefined);
+            setIsInstaReelsOpen(true);
+          }}
+        >
+          ▶
+        </button>
         {hasPasscode && (
           <Button
             round
@@ -309,6 +334,14 @@ const LeftMainHeader = ({
           />
         </ShowTransition>
       </div>
+      <InstaReelsModal
+        isOpen={isInstaReelsOpen}
+        initialReelUrl={initialReelUrl}
+        onClose={() => {
+          setIsInstaReelsOpen(false);
+          setInitialReelUrl(undefined);
+        }}
+      />
     </div>
   );
 };

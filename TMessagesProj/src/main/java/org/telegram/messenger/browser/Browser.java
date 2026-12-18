@@ -366,6 +366,15 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        String igHost = uri.getHost();
+        String igPath = uri.getPath();
+        if (igHost != null && igHost.toLowerCase().contains("instagram.com") && igPath != null) {
+            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("^/(?:reel|reels)/([A-Za-z0-9_-]+)").matcher(igPath);
+            if (matcher.find() && context instanceof org.telegram.ui.LaunchActivity) {
+                ((org.telegram.ui.LaunchActivity) context).presentFragment(new org.telegram.ui.InstaReelsActivity(matcher.group(1)));
+                return;
+            }
+        }
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);
         }
