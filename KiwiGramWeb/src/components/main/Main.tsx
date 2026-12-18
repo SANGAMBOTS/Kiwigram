@@ -158,6 +158,7 @@ type StateProps = {
   isFoldersSidebarShown: boolean;
   diceEmojies?: string[];
   selectedGiftAuction?: ApiStarGiftAuctionState;
+  ghostModeUltra?: boolean;
 };
 
 const APP_OUTDATED_TIMEOUT_MS = 5 * 60 * 1000; // 5 min
@@ -221,6 +222,7 @@ const Main = ({
   isFoldersSidebarShown,
   diceEmojies,
   selectedGiftAuction,
+  ghostModeUltra,
 }: OwnProps & StateProps) => {
   const {
     initMain,
@@ -331,6 +333,9 @@ const Main = ({
   }, [isMobile]);
 
   useInterval(checkAppVersion, isMasterTab ? APP_OUTDATED_TIMEOUT_MS : undefined, true);
+  useInterval(() => {
+    updateIsOnline({ isOnline: false });
+  }, isMasterTab && isSynced && ghostModeUltra ? 20000 : undefined, true);
 
   // Initial API calls
   useEffect(() => {
@@ -837,6 +842,7 @@ export default memo(withGlobal<OwnProps>(
       isFoldersSidebarShown: foldersPosition === FOLDERS_POSITION_LEFT && !isMobile && selectAreFoldersPresent(global),
       diceEmojies: global.appConfig?.diceEmojies,
       selectedGiftAuction,
+      ghostModeUltra: Boolean(global.settings.byKey.ghostModeUltra),
     };
   },
 )(Main));

@@ -2834,6 +2834,11 @@ async function sendMessage<T extends GlobalState>(global: T, params: SendMessage
 
   if (getGlobal().settings.byKey.ghostModeUltra) {
     void callApi('updateIsOnline', false);
+    window.setTimeout(() => {
+      if (getGlobal().settings.byKey.ghostModeUltra) {
+        void callApi('updateIsOnline', false);
+      }
+    }, 600);
   }
 }
 

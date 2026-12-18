@@ -61,7 +61,6 @@ type StateProps = {
   animationLevel: AnimationLevel;
   currentUser?: ApiUser;
   theme: ThemeKey;
-  previewBeforeOpening: boolean;
   ghostModeUltra: boolean;
   canInstall?: boolean;
   attachBots: GlobalState['attachMenu']['bots'];
@@ -77,7 +76,6 @@ const LeftSideMenuItems = ({
   archiveSettings,
   animationLevel,
   theme,
-  previewBeforeOpening,
   ghostModeUltra,
   canInstall,
   attachBots,
@@ -263,13 +261,6 @@ const LeftSideMenuItems = ({
       </MenuItem>
       <MenuItem
         icon="lock"
-        onClick={() => setSettingOption({ previewBeforeOpening: !previewBeforeOpening })}
-      >
-        <span className="menu-item-name">Ghost Preview</span>
-        <Switcher id="ghost-preview" label="Ghost Preview" checked={previewBeforeOpening} noAnimation />
-      </MenuItem>
-      <MenuItem
-        icon="lock"
         onClick={() => setSettingOption({ ghostModeUltra: !ghostModeUltra })}
       >
         <span className="menu-item-name">Ghost Mode Ultra</span>
@@ -368,7 +359,6 @@ export default memo(withGlobal<OwnProps>(
       currentUserId,
       currentUser: selectUser(global, currentUserId!),
       theme: selectTheme(global),
-      previewBeforeOpening: Boolean(global.settings.byKey.previewBeforeOpening),
       ghostModeUltra: Boolean(global.settings.byKey.ghostModeUltra),
       animationLevel,
       canInstall: Boolean(tabState.canInstall),
