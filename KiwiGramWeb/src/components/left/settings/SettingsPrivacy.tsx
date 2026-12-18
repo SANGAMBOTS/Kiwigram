@@ -43,6 +43,7 @@ type StateProps = {
   shouldNewNonContactPeersRequirePremium?: boolean;
   shouldChargeForMessages: boolean;
   previewBeforeOpening?: boolean;
+  ghostModeUltra?: boolean;
   canDisplayChatInTitle?: boolean;
   isCurrentUserFrozen?: boolean;
   needAgeVideoVerification?: boolean;
@@ -71,6 +72,7 @@ const SettingsPrivacy = ({
   shouldNewNonContactPeersRequirePremium,
   shouldChargeForMessages,
   previewBeforeOpening,
+  ghostModeUltra,
   canDisplayChatInTitle,
   canSetPasscode,
   needAgeVideoVerification,
@@ -294,6 +296,12 @@ const SettingsPrivacy = ({
           checked={Boolean(previewBeforeOpening)}
           onCheck={(checked: boolean) => setSettingOption({ previewBeforeOpening: checked })}
         />
+        <Checkbox
+          label="Ghost Mode Ultra"
+          subLabel="Blocks View Once triggers, hides Last Seen, and forces Offline status even while online."
+          checked={Boolean(ghostModeUltra)}
+          onCheck={(checked: boolean) => setSettingOption({ ghostModeUltra: checked })}
+        />
       </Island>
 
       <IslandTitle dir={lang.isRtl ? 'rtl' : undefined}>{lang('PrivacyTitle')}</IslandTitle>
@@ -493,6 +501,7 @@ export default memo(withGlobal<OwnProps>(
       needAgeVideoVerification: Boolean(appConfig.needAgeVideoVerification),
       privacy,
       previewBeforeOpening: global.settings.byKey.previewBeforeOpening,
+      ghostModeUltra: global.settings.byKey.ghostModeUltra,
       canDisplayChatInTitle,
       canSetPasscode: selectCanSetPasscode(global),
       isCurrentUserFrozen,

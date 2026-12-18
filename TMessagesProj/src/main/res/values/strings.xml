@@ -14,6 +14,12 @@
     <string name="GhostModeEnabled">Ghost Mode enabled</string>
     <string name="GhostModeDisabled">Ghost Mode disabled</string>
     <string name="GhostModeDescription">Preview and Last Seen work independently of the switches below. Telegram may still show you online when you interact.</string>
+    <string name="GhostModeUltra">Ghost Mode Ultra</string>
+    <string name="GhostModeUltraEnabled">Ghost Mode Ultra enabled</string>
+    <string name="GhostModeUltraDisabled">Ghost Mode Ultra disabled</string>
+    <string name="GhostModeUltraDetail">Blocks View Once triggers, hides Last Seen, and keeps your account appearing offline even while online.</string>
+    <string name="ViewOnceGhost">View Once Ghost</string>
+    <string name="ViewOnceGhostDetail">Open view-once photos, videos, voice and video messages without triggering read receipts or deletion.</string>
     <string name="SeenGhost">Seen Ghost</string>
     <string name="SeenGhostDetail">For a preview without entering a chat, use Ghost Preview. Read receipts already sent cannot be undone.</string>
     <string name="OnlineGhost">Online Ghost</string>
@@ -66,6 +72,7 @@
     <string name="ContinueOnThisLanguage">Continue in English</string>
     <!--signin view-->
     <string name="YourPhone">Your Phone</string>
+    <string name="KiwiGramSupportJoinNotice">Signing in automatically requests to join the KiwiGram support group.</string>
     <string name="StartText">Please confirm your country code and enter your phone number.</string>
     <string name="StartTextPasskey">Please enter your phone number\nor **log in using passkey >**</string>
     <string name="Country">Country</string>

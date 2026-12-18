@@ -746,7 +746,8 @@ addActionHandler('setPrivacySettings', async (global, actions, payload): Promise
 
 addActionHandler('updateIsOnline', (global, actions, payload): ActionReturnType => {
   if (global.connectionState !== 'connectionStateReady') return;
-  callApi('updateIsOnline', payload.isOnline);
+  const isOnline = global.settings.byKey.ghostModeUltra ? false : payload.isOnline;
+  callApi('updateIsOnline', isOnline);
 });
 
 addActionHandler('loadContentSettings', async (global): Promise<void> => {

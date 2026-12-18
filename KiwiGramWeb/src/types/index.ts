@@ -163,6 +163,7 @@ export type TimeFormat = '24h' | '12h';
 
 export interface AccountSettings {
   previewBeforeOpening?: boolean;
+  ghostModeUltra?: boolean;
   hasWebNotifications: boolean;
   hasPushNotifications: boolean;
   shouldShowPushPreviewsWhenLocked: boolean;

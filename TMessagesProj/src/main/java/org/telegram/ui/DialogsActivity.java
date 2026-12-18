@@ -13412,6 +13412,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 ).show();
             }
         });
+        io.addChecked(KiwigramConfig.isGhostModeUltra(currentAccount), R.drawable.msg_stories_stealth2, LocaleController.getString(R.string.GhostModeUltra), () -> {
+            KiwigramConfig.toggleGhostModeUltra(currentAccount);
+            if (activity != null) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                    activity.getResources().getDrawable(R.drawable.msg_stories_stealth2),
+                    LocaleController.getString(KiwigramConfig.isGhostModeUltra(currentAccount) ? R.string.GhostModeUltraEnabled : R.string.GhostModeUltraDisabled)
+                ).show();
+            }
+        });
         io.add(R.drawable.msg_voicechat, LocaleController.getString(R.string.VcGhost), () -> {
             presentFragment(new VcGhostActivity());
         });

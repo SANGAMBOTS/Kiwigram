@@ -37,6 +37,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
     private int masterHeaderRow;
     private int previewRow, lastSeenPrivacyRow, previewInfoRow;
     private int masterGhostRow;
+    private int ultraGhostRow;
     private int masterGhostDetailRow;
 
     private int featuresHeaderRow;
@@ -45,6 +46,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
     private int typingGhostRow;
     private int recordingGhostRow;
     private int storyGhostRow;
+    private int viewOnceGhostRow;
     private int featuresDetailRow;
 
     private int vcHeaderRow;
@@ -79,6 +81,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         lastSeenPrivacyRow = rowCount++;
         previewInfoRow = rowCount++;
         masterGhostRow = rowCount++;
+        ultraGhostRow = rowCount++;
         masterGhostDetailRow = rowCount++;
 
         featuresHeaderRow = rowCount++;
@@ -87,6 +90,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         typingGhostRow = rowCount++;
         recordingGhostRow = rowCount++;
         storyGhostRow = rowCount++;
+        viewOnceGhostRow = rowCount++;
         featuresDetailRow = rowCount++;
 
         vcHeaderRow = rowCount++;
@@ -129,6 +133,9 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
             } else if (position == masterGhostRow) {
                 KiwigramConfig.toggleGhostMode(currentAccount);
                 listAdapter.notifyDataSetChanged();
+            } else if (position == ultraGhostRow) {
+                KiwigramConfig.toggleGhostModeUltra(currentAccount);
+                listAdapter.notifyDataSetChanged();
             } else if (position == seenGhostRow) {
                 boolean current = KiwigramConfig.getRawSeenGhost(currentAccount);
                 KiwigramConfig.setSeenGhost(currentAccount, !current);
@@ -148,6 +155,10 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
             } else if (position == storyGhostRow) {
                 boolean current = KiwigramConfig.getRawStoryGhost(currentAccount);
                 KiwigramConfig.setStoryGhost(currentAccount, !current);
+                listAdapter.notifyDataSetChanged();
+            } else if (position == viewOnceGhostRow) {
+                boolean current = KiwigramConfig.getRawViewOnceGhost(currentAccount);
+                KiwigramConfig.setViewOnceGhost(currentAccount, !current);
                 listAdapter.notifyDataSetChanged();
             } else if (position == vcGhostSubmenuRow) {
                 presentFragment(new VcGhostActivity());
@@ -191,11 +202,13 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
             return position == previewRow || position == lastSeenPrivacyRow || position == masterGhostRow
+                    || position == ultraGhostRow
                     || position == seenGhostRow
                     || position == onlineGhostRow
                     || position == typingGhostRow
                     || position == recordingGhostRow
                     || position == storyGhostRow
+                    || position == viewOnceGhostRow
                     || position == vcGhostSubmenuRow;
         }
 
@@ -203,8 +216,8 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == masterHeaderRow || position == featuresHeaderRow || position == vcHeaderRow) {
                 return TYPE_HEADER;
-            } else if (position == previewRow || position == masterGhostRow || position == seenGhostRow || position == onlineGhostRow
-                    || position == typingGhostRow || position == recordingGhostRow || position == storyGhostRow) {
+            } else if (position == previewRow || position == masterGhostRow || position == ultraGhostRow || position == seenGhostRow || position == onlineGhostRow
+                    || position == typingGhostRow || position == recordingGhostRow || position == storyGhostRow || position == viewOnceGhostRow) {
                 return TYPE_CHECK;
             } else if (position == lastSeenPrivacyRow || position == vcGhostSubmenuRow) {
                 return TYPE_SETTINGS;
@@ -254,6 +267,7 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
                 case TYPE_CHECK:
                     TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                     boolean master = KiwigramConfig.isGhostMode(currentAccount);
+                    boolean ultra = KiwigramConfig.isGhostModeUltra(currentAccount);
                     if (position == previewRow) {
                         checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KiwiPreviewFirst),
                                 LocaleController.getString(R.string.KiwiPreviewFirstInfo),
@@ -261,27 +275,35 @@ public class GhostModeActivity extends BaseFragment implements NotificationCente
                     } else if (position == masterGhostRow) {
                         checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.GhostMode),
                                 master ? "Enabled for selected options on this device" : "Disabled for the switches below",
-                                master, false, false);
+                                master, false, true);
+                    } else if (position == ultraGhostRow) {
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.GhostModeUltra),
+                                LocaleController.getString(R.string.GhostModeUltraDetail),
+                                ultra, true, false);
                     } else if (position == seenGhostRow) {
                         boolean raw = KiwigramConfig.getRawSeenGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Other devices can send receipts." : "Disabled");
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.SeenGhost), status, raw, false, true);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Other devices can send receipts." : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.SeenGhost), status, ultra || raw, false, true);
                     } else if (position == onlineGhostRow) {
                         boolean raw = KiwigramConfig.getRawOnlineGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Check Last Seen above." : "Disabled");
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.OnlineGhost), status, raw, false, true);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Local setting enabled. Check Last Seen above." : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.OnlineGhost), status, ultra || raw, false, true);
                     } else if (position == typingGhostRow) {
                         boolean raw = KiwigramConfig.getRawTypingGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Typing indicators suppressed" : "Disabled");
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.TypingGhost), status, raw, false, true);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Typing indicators suppressed" : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.TypingGhost), status, ultra || raw, false, true);
                     } else if (position == recordingGhostRow) {
                         boolean raw = KiwigramConfig.getRawRecordingGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Voice/video recording hidden" : "Disabled");
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.RecordingGhost), status, raw, false, true);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Voice/video recording hidden" : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.RecordingGhost), status, ultra || raw, false, true);
                     } else if (position == storyGhostRow) {
                         boolean raw = KiwigramConfig.getRawStoryGhost(currentAccount);
-                        String status = !master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Stealth story views" : "Disabled");
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.StoryGhost), status, raw, false, false);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? "Active: Stealth story views" : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.StoryGhost), status, ultra || raw, false, true);
+                    } else if (position == viewOnceGhostRow) {
+                        boolean raw = KiwigramConfig.getRawViewOnceGhost(currentAccount);
+                        String status = ultra ? "Forced by Ghost Mode Ultra" : (!master ? "Inactive (Master Ghost Mode is OFF)" : (raw ? LocaleController.getString(R.string.ViewOnceGhostDetail) : "Disabled"));
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.ViewOnceGhost), status, ultra || raw, true, false);
                     }
                     break;
 

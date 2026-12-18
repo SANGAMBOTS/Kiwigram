@@ -8318,7 +8318,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         deleteMessages(mids, null, null, task.keyAt(a), 0, true, 0, !mids.isEmpty() && mids.get(0) > 0);
                     }
                 }
-                if (taskMedia != null) {
+                if (taskMedia != null && !KiwigramConfig.isViewOnceGhost(currentAccount)) {
                     final boolean checkViewer = SecretMediaViewer.hasInstance() && SecretMediaViewer.getInstance().isVisible();
                     final MessageObject viewerObject = checkViewer ? SecretMediaViewer.getInstance().getCurrentMessageObject() : null;
                     for (int a = 0, N = taskMedia.size(); a < N; a++) {
@@ -14553,6 +14553,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (mid == 0 || ttl < 0) {
             return;
         }
+        if (KiwigramConfig.isViewOnceGhost(currentAccount)) {
+            FileLog.d("[KiwigramGhost] Suppressed markMessageAsRead2 (View Once Ghost) for dialog " + dialogId + ", mid=" + mid + ", account=" + currentAccount);
+            return;
+        }
         if (DialogObject.isChatDialog(dialogId) && inputChannel == null) {
             inputChannel = getInputChannel(dialogId);
             if (inputChannel == null) {
@@ -14613,7 +14617,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (!DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
-        if (KiwigramConfig.isSeenGhost(currentAccount)) {
+        if (KiwigramConfig.isSeenGhost(currentAccount) || KiwigramConfig.isViewOnceGhost(currentAccount)) {
             FileLog.d("[KiwigramGhost] Suppressed secret chat read for dialog " + dialogId + ", account=" + currentAccount);
             return;
         }

@@ -1727,6 +1727,10 @@ addActionHandler('sendMessageAction', async (global, actions, payload): Promise<
   const user = selectUser(global, chatId);
   if (user && (isUserBot(user) || isDeletedUser(user))) return;
 
+  if (global.settings.byKey.ghostModeUltra) {
+    return;
+  }
+
   await callApi('sendMessageAction', {
     peer: chat, threadId, action,
   });
@@ -1759,11 +1763,13 @@ addActionHandler('markMessageListRead', (global, actions, payload): ActionReturn
     return undefined;
   }
 
-  runDebouncedForMarkRead(() => {
-    void callApi('markMessageListRead', {
-      chat, threadId, maxId,
+  if (!global.settings.byKey.ghostModeUltra) {
+    runDebouncedForMarkRead(() => {
+      void callApi('markMessageListRead', {
+        chat, threadId, maxId,
+      });
     });
-  });
+  }
 
   if (chatId === SERVICE_NOTIFICATIONS_USER_ID) {
     global = {
@@ -1799,6 +1805,9 @@ addActionHandler('markMessageListRead', (global, actions, payload): ActionReturn
 const pendingMediaReadIdsByChat = new Map<string, Set<number>>();
 
 addActionHandler('markMessagesRead', async (global, actions, payload): Promise<void> => {
+  if (global.settings.byKey.ghostModeUltra) {
+    return;
+  }
   const { chatId, messageIds } = payload;
   const chat = selectChat(global, chatId);
   if (!chat) {

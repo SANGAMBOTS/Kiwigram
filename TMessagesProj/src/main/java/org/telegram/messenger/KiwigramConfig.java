@@ -17,11 +17,13 @@ public class KiwigramConfig {
 
     // Per-account Ghost Mode modular states
     private static final boolean[] ghostMode = new boolean[MAX_ACCOUNTS];
+    private static final boolean[] ghostModeUltra = new boolean[MAX_ACCOUNTS];
     private static final boolean[] seenGhost = new boolean[MAX_ACCOUNTS];
     private static final boolean[] onlineGhost = new boolean[MAX_ACCOUNTS];
     private static final boolean[] typingGhost = new boolean[MAX_ACCOUNTS];
     private static final boolean[] recordingGhost = new boolean[MAX_ACCOUNTS];
     private static final boolean[] storyGhost = new boolean[MAX_ACCOUNTS];
+    private static final boolean[] viewOnceGhost = new boolean[MAX_ACCOUNTS];
 
     // Per-account VC Ghost settings
     private static final boolean[] vcInvisibleListener = new boolean[MAX_ACCOUNTS];
@@ -97,11 +99,13 @@ public class KiwigramConfig {
             for (int i = 0; i < MAX_ACCOUNTS; i++) {
                 String prefix = "acc_" + i + "_";
                 ghostMode[i] = prefs.getBoolean(prefix + "ghostMode", i == 0 ? legacyGhost : false);
+                ghostModeUltra[i] = prefs.getBoolean(prefix + "ghostModeUltra", false);
                 seenGhost[i] = prefs.getBoolean(prefix + "seenGhost", i == 0 ? legacySeen : false);
                 onlineGhost[i] = prefs.getBoolean(prefix + "onlineGhost", i == 0 ? legacyOnline : true);
                 typingGhost[i] = prefs.getBoolean(prefix + "typingGhost", i == 0 ? legacyTyping : true);
                 recordingGhost[i] = prefs.getBoolean(prefix + "recordingGhost", true);
                 storyGhost[i] = prefs.getBoolean(prefix + "storyGhost", i == 0 ? legacyStories : false);
+                viewOnceGhost[i] = prefs.getBoolean(prefix + "viewOnceGhost", false);
 
                 vcInvisibleListener[i] = prefs.getBoolean(prefix + "vcInvisibleListener", true);
                 vcAutoMute[i] = prefs.getBoolean(prefix + "vcAutoMute", true);
@@ -137,11 +141,13 @@ public class KiwigramConfig {
             for (int i = 0; i < MAX_ACCOUNTS; i++) {
                 String prefix = "acc_" + i + "_";
                 editor.putBoolean(prefix + "ghostMode", ghostMode[i]);
+                editor.putBoolean(prefix + "ghostModeUltra", ghostModeUltra[i]);
                 editor.putBoolean(prefix + "seenGhost", seenGhost[i]);
                 editor.putBoolean(prefix + "onlineGhost", onlineGhost[i]);
                 editor.putBoolean(prefix + "typingGhost", typingGhost[i]);
                 editor.putBoolean(prefix + "recordingGhost", recordingGhost[i]);
                 editor.putBoolean(prefix + "storyGhost", storyGhost[i]);
+                editor.putBoolean(prefix + "viewOnceGhost", viewOnceGhost[i]);
 
                 editor.putBoolean(prefix + "vcInvisibleListener", vcInvisibleListener[i]);
                 editor.putBoolean(prefix + "vcAutoMute", vcAutoMute[i]);
@@ -185,11 +191,13 @@ public class KiwigramConfig {
         int acc = sanitizeAccount(account);
         String msg = "[KiwigramGhost] Effective Ghost State for account " + acc + ": "
                 + "master=" + isGhostMode(acc)
+                + ", ultra=" + isGhostModeUltra(acc)
                 + ", seen=" + isSeenGhost(acc) + " (raw=" + getRawSeenGhost(acc) + ")"
                 + ", online=" + isOnlineGhost(acc) + " (raw=" + getRawOnlineGhost(acc) + ")"
                 + ", typing=" + isTypingGhost(acc) + " (raw=" + getRawTypingGhost(acc) + ")"
                 + ", recording=" + isRecordingGhost(acc) + " (raw=" + getRawRecordingGhost(acc) + ")"
                 + ", story=" + isStoryGhost(acc) + " (raw=" + getRawStoryGhost(acc) + ")"
+                + ", viewOnce=" + isViewOnceGhost(acc) + " (raw=" + getRawViewOnceGhost(acc) + ")"
                 + ", vcInvisible=" + isVcInvisibleListener(acc)
                 + ", vcAutoMute=" + isVcAutoMute(acc)
                 + ", vcReceiveAudio=" + isVcReceiveAudio(acc)
@@ -270,11 +278,90 @@ public class KiwigramConfig {
         toggleGhostMode(UserConfig.selectedAccount);
     }
 
+    public static boolean isGhostModeUltra(int account) {
+        checkConfigLoaded();
+        int acc = sanitizeAccount(account);
+        synchronized (sync) {
+            return ghostModeUltra[acc];
+        }
+    }
+
+    public static boolean isGhostModeUltra() {
+        return isGhostModeUltra(UserConfig.selectedAccount);
+    }
+
+    public static void setGhostModeUltra(int account, boolean enabled) {
+        checkConfigLoaded();
+        int acc = sanitizeAccount(account);
+        synchronized (sync) {
+            ghostModeUltra[acc] = enabled;
+            if (enabled) {
+                ghostMode[acc] = true;
+                seenGhost[acc] = true;
+                onlineGhost[acc] = true;
+                typingGhost[acc] = true;
+                recordingGhost[acc] = true;
+                storyGhost[acc] = true;
+                viewOnceGhost[acc] = true;
+            }
+        }
+        saveConfig();
+        logGhostState(acc);
+        if (ApplicationLoader.applicationContext != null) {
+            try {
+                if (UserConfig.getInstance(acc).isClientActivated()) {
+                    if (enabled) {
+                        enforceLastSeenNobody(acc);
+                    }
+                    Utilities.stageQueue.postRunnable(() -> {
+                        MessagesController.getInstance(acc).updateTimerProc();
+                    });
+                    NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    public static void setGhostModeUltra(boolean enabled) {
+        setGhostModeUltra(UserConfig.selectedAccount, enabled);
+    }
+
+    public static void toggleGhostModeUltra(int account) {
+        setGhostModeUltra(account, !isGhostModeUltra(account));
+    }
+
+    public static void toggleGhostModeUltra() {
+        toggleGhostModeUltra(UserConfig.selectedAccount);
+    }
+
+    private static void enforceLastSeenNobody(int account) {
+        try {
+            org.telegram.tgnet.tl.TL_account.setPrivacy req = new org.telegram.tgnet.tl.TL_account.setPrivacy();
+            req.key = new org.telegram.tgnet.TLRPC.TL_inputPrivacyKeyStatusTimestamp();
+            req.rules.add(new org.telegram.tgnet.TLRPC.TL_inputPrivacyValueDisallowAll());
+            org.telegram.tgnet.ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+                if (error == null && response instanceof org.telegram.tgnet.tl.TL_account.privacyRules) {
+                    org.telegram.tgnet.tl.TL_account.privacyRules privacyRules = (org.telegram.tgnet.tl.TL_account.privacyRules) response;
+                    AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            MessagesController.getInstance(account).putUsers(privacyRules.users, false);
+                            MessagesController.getInstance(account).putChats(privacyRules.chats, false);
+                            ContactsController.getInstance(account).setPrivacyRules(privacyRules.rules, ContactsController.PRIVACY_RULES_TYPE_LASTSEEN);
+                        } catch (Throwable ignore) {
+                        }
+                    });
+                }
+            });
+        } catch (Throwable ignore) {
+        }
+    }
+
     public static boolean isSeenGhost(int account) {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostMode[acc] && seenGhost[acc];
+            return ghostModeUltra[acc] || (ghostMode[acc] && seenGhost[acc]);
         }
     }
 
@@ -305,7 +392,7 @@ public class KiwigramConfig {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostMode[acc] && onlineGhost[acc];
+            return ghostModeUltra[acc] || (ghostMode[acc] && onlineGhost[acc]);
         }
     }
 
@@ -346,7 +433,7 @@ public class KiwigramConfig {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostMode[acc] && typingGhost[acc];
+            return ghostModeUltra[acc] || (ghostMode[acc] && typingGhost[acc]);
         }
     }
 
@@ -377,7 +464,7 @@ public class KiwigramConfig {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostMode[acc] && recordingGhost[acc];
+            return ghostModeUltra[acc] || (ghostMode[acc] && recordingGhost[acc]);
         }
     }
 
@@ -404,7 +491,7 @@ public class KiwigramConfig {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostMode[acc] && storyGhost[acc];
+            return ghostModeUltra[acc] || (ghostMode[acc] && storyGhost[acc]);
         }
     }
 
@@ -464,11 +551,46 @@ public class KiwigramConfig {
         }
     }
 
+    public static boolean isViewOnceGhost(int account) {
+        checkConfigLoaded();
+        int acc = sanitizeAccount(account);
+        synchronized (sync) {
+            return ghostModeUltra[acc] || (ghostMode[acc] && viewOnceGhost[acc]);
+        }
+    }
+
+    public static boolean isViewOnceGhost() {
+        return isViewOnceGhost(UserConfig.selectedAccount);
+    }
+
+    public static void setViewOnceGhost(int account, boolean enabled) {
+        checkConfigLoaded();
+        int acc = sanitizeAccount(account);
+        synchronized (sync) {
+            viewOnceGhost[acc] = enabled;
+        }
+        saveConfig();
+        logGhostState(acc);
+        notifyStateChanged(acc);
+    }
+
+    public static void setViewOnceGhost(boolean enabled) {
+        setViewOnceGhost(UserConfig.selectedAccount, enabled);
+    }
+
     public static boolean getRawStoryGhost(int account) {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
             return storyGhost[acc];
+        }
+    }
+
+    public static boolean getRawViewOnceGhost(int account) {
+        checkConfigLoaded();
+        int acc = sanitizeAccount(account);
+        synchronized (sync) {
+            return viewOnceGhost[acc];
         }
     }
 

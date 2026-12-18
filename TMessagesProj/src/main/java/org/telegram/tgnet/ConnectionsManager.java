@@ -469,6 +469,18 @@ public class ConnectionsManager extends BaseController {
             }
         }
 
+        // 2b. View Once Ghost: Suppress readMessageContents even if Seen Ghost is disabled
+        if (org.telegram.messenger.KiwigramConfig.isViewOnceGhost(currentAccount)) {
+            if (object instanceof TLRPC.TL_messages_readMessageContents) {
+                TLRPC.TL_messages_affectedMessages res = new TLRPC.TL_messages_affectedMessages();
+                res.pts = -1;
+                res.pts_count = 0;
+                return res;
+            } else if (object instanceof TLRPC.TL_channels_readMessageContents) {
+                return new TLRPC.TL_boolTrue();
+            }
+        }
+
         // 3. Typing Ghost: Suppress typing actions & encrypted typing
         if (object instanceof TLRPC.TL_messages_setTyping) {
             TLRPC.TL_messages_setTyping req = (TLRPC.TL_messages_setTyping) object;

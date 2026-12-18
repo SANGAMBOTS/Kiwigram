@@ -164,6 +164,12 @@ addActionHandler('updateMediaEditorSettings', (global, actions, payload): Action
 });
 
 addActionHandler('setSettingOption', (global, actions, payload): ActionReturnType => {
+  if (payload.ghostModeUltra) {
+    if (global.connectionState === 'connectionStateReady') {
+      actions.updateIsOnline({ isOnline: false });
+      actions.setPrivacyVisibility({ privacyKey: 'lastSeen', visibility: 'nobody' });
+    }
+  }
   return replaceSettings(global, payload);
 });
 
