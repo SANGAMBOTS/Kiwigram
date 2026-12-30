@@ -33,6 +33,12 @@ const paths = {
 
 function ReelPlayer({ api, onClose }: OwnProps) {
   const [auto, setAuto] = useState(false);
+  const [comments, setComments] = useState<'choose' | 'write' | 'sent'>();
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [commentError, setCommentError] = useState('');
+  const sendingRef = useRef(false);
+  const composerRef = useRef<HTMLTextAreaElement>();
   const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [stats, setStats] = useState<{ id: string; likes: number; shares?: number }>();
@@ -89,6 +95,36 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     }
   }
 
+  useEffect(() => {
+    setDraft('');
+    setCommentError('');
+    setComments(undefined);
+  }, [reel]);
+
+  useEffect(() => {
+    if (comments === 'write') composerRef.current?.focus();
+  }, [comments]);
+
+  async function sendComment() {
+    if (!reel?.channel || !reel.post || !draft.trim() || sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setCommentError('');
+    try {
+      const chat = await fetchChatByUsername(getGlobal(), reel.channel);
+      if (!chat || chat.id !== reel.peer) throw new Error();
+      const sent = await callApi('sendReelComment', { chat, messageId: reel.post, text: draft });
+      if (!sent) throw new Error();
+      setDraft('');
+      setComments('sent');
+    } catch {
+      setCommentError('Could not confirm delivery. Check the thread before retrying.');
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
   async function social(action: 'comments' | 'like') {
     if (!reel?.channel || !reel.post || socialRef.current) return;
     socialRef.current = true;
@@ -96,6 +132,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       const chat = await fetchChatByUsername(getGlobal(), reel.channel);
       if (!chat || chat.id !== reel.peer) throw new Error();
       if (action === 'comments') {
+        setComments(undefined);
         setMini(true);
         getActions().openThread({ isComments: true, originChannelId: chat.id, originMessageId: reel.post });
         return;
@@ -111,14 +148,15 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       if (stats?.id === reel.id) setStats({ ...stats, likes: Math.max(0, stats.likes + (add ? 1 : -1)) });
       setLikedId(add ? reel.id : '');
     } catch {
-      setNotice(action === 'like' ? 'Reaction unavailable' : 'Comments unavailable');
+      if (action === 'comments') setCommentError('This discussion is unavailable.');
+      else setNotice('Reaction unavailable');
     } finally {
       socialRef.current = false;
     }
   }
 
   const navigate = useLastCallback(async (step: number) => {
-    if (requestRef.current) return;
+    if (requestRef.current || comments || sendingRef.current) return;
     const list = historyRef.current;
     const index = list.findIndex((item) => item.id === reel?.id) + step;
     if (index < 0) return;
@@ -142,7 +180,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       }
       if (!response.ok) throw new Error();
       const item: Reel = await response.json();
-      if (!/^[0-9]+$/.test(item.id) || typeof item.caption !== 'string') throw new Error();
+      if (!/^(?:[0-9]+|[a-f0-9-]{36})$/.test(item.id) || typeof item.caption !== 'string') throw new Error();
       if (!controller.signal.aborted) {
         list.push(item);
         setReel(item);
@@ -234,7 +272,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       if (mini && box.style.left) position(box.offsetLeft, box.offsetTop);
     }
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey) return;
+      if (event.ctrlKey || comments) return;
       event.preventDefault();
       event.stopPropagation();
       const now = performance.now();
@@ -249,7 +287,8 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     }
     function down(event: PointerEvent) {
       const target = event.target as Element;
-      if (!event.isPrimary || event.button || target.closest('button,input')) return;
+      if (comments) return;
+      if (!event.isPrimary || event.button || target.closest('button,input,.ReelComments')) return;
       const dragging = mini && Boolean(target.closest('header'));
       start = { x: event.clientX, y: event.clientY, left: box.offsetLeft, top: box.offsetTop, dragging };
       box.setPointerCapture(event.pointerId);
@@ -272,6 +311,13 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     }
     function key(event: KeyboardEvent) {
       if (mini && !box.contains(event.target as Node)) return;
+      if (comments) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!sendingRef.current) setComments(undefined);
+        return;
+      }
       if (event.key === 'Escape') onClose();
       else if (event.key === 'ArrowUp') void navigate(-1);
       else if (event.key === 'ArrowDown') void navigate(1);
@@ -296,7 +342,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', key, true);
     };
-  }, [mini, onClose]);
+  }, [mini, onClose, comments]);
 
   function control(icon: keyof typeof paths, title: string, action: NoneToVoidFunction, disabled = false) {
     return (
@@ -327,8 +373,8 @@ function ReelPlayer({ api, onClose }: OwnProps) {
             ref={videoRef}
             autoPlay
             playsInline
-            loop={!auto}
-            onEnded={() => { if (auto) void navigate(1); }}
+            loop={!auto || Boolean(comments)}
+            onEnded={() => { if (auto && !comments) void navigate(1); }}
             onPlaying={() => {
               setPaused(false);
               setLoading(false);
@@ -355,7 +401,11 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                   {control('heart', 'Toggle heart', () => social('like'))}
                   {currentStats && <span>{currentStats.likes}</span>}
                 </div>
-                {control('comment', 'Comments', () => social('comments'))}
+                {control('comment', 'Comments', () => {
+                  setMenu(false);
+                  setCommentError('');
+                  setComments(comments ? undefined : 'choose');
+                }, sending)}
               </>
             )}
             {control('repeat', 'Replay', () => {
@@ -378,8 +428,58 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                 {auto ? 'Auto on' : 'Auto'}
               </button>
             </div>
-            {control('more', 'More options', () => setMenu(!menu))}
+            {control('more', 'More options', () => {
+              setComments(undefined);
+              setMenu(!menu);
+            }, sending)}
           </div>
+          {comments && (
+            <div className="ReelComments" role="region" aria-label="Reel comments">
+              <div className="ReelCommentTitle">
+                <strong>Comments</strong>
+                {control('close', 'Close comments', () => setComments(undefined), sending)}
+              </div>
+              {comments === 'sent' && <span role="status">Comment sent</span>}
+              {comments === 'write' ? (
+                <>
+                  <textarea
+                    ref={composerRef}
+                    value={draft}
+                    rows={3}
+                    maxLength={4096}
+                    aria-label="Write comment"
+                    placeholder="Write a comment..."
+                    disabled={sending}
+                    onInput={(event) => setDraft(event.currentTarget.value)}
+                  />
+                  <small>Posted from your Telegram profile</small>
+                  <button
+                    type="button"
+                    className="CommentAction"
+                    disabled={!draft.trim() || sending}
+                    onClick={sendComment}
+                  >
+                    {sending ? 'Sending...' : 'Send comment'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="CommentAction"
+                  onClick={() => {
+                    setComments('write');
+                    setCommentError('');
+                  }}
+                >
+                  Write comment
+                </button>
+              )}
+              <button type="button" className="CommentView" disabled={sending} onClick={() => social('comments')}>
+                See comments
+              </button>
+              {commentError && <small role="alert">{commentError}</small>}
+            </div>
+          )}
           {menu && (
             <div className="ReelMenu">
               <button type="button" onClick={() => navigate(-1)} disabled={!reel || reel === historyRef.current[0]}>
@@ -399,8 +499,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                     setMenu(false);
                   }}
                 >
-                  Reel #
-                  {id}
+                  {historyRef.current.find((item) => item.id === id)?.caption.slice(0, 32) || 'Saved reel'}
                 </button>
               ))}
             </div>
@@ -434,9 +533,6 @@ function ReelPlayer({ api, onClose }: OwnProps) {
               <p>
                 <b>
                   {reel.author || 'Anonymous'}
-                  {' '}
-                  | #
-                  {reel.id}
                 </b>
                 {' '}
                 {reel.caption}

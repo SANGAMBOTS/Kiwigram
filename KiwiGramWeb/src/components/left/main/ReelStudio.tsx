@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from '../../../lib/teact/teact';
+import { getActions } from '../../../global';
 
 import { callApi } from '../../../api/gramjs';
 
@@ -140,8 +141,9 @@ function ReelStudio({ mode, onClose }: OwnProps) {
       setCaption('');
       setTags('');
       setAnonymous(false);
-      const receipt = await response.json().catch(() => undefined);
-      setStatus(receipt?.id ? 'Reel published. ID #' + receipt.id : 'Reel published.');
+      setStatus('');
+      onClose();
+      getActions().showNotification({ message: 'Reel published.' });
     } catch {
       setStatus('Upload failed. Please try again later.');
     } finally {

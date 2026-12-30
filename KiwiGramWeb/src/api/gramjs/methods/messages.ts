@@ -1872,6 +1872,36 @@ export function reportMessagesDelivery({
   }));
 }
 
+export async function sendReelComment({ chat, messageId, text }: {
+  chat: ApiChat;
+  messageId: number;
+  text: string;
+}) {
+  if (!text.trim()) return false;
+  const discussion = await invokeRequest(new GramJs.messages.GetDiscussionMessage({
+    peer: buildInputPeer(chat.id, chat.accessHash),
+    msgId: messageId,
+  }), { shouldThrow: true });
+  const root = discussion?.messages[discussion.messages.length - 1];
+  if (!discussion || !(root instanceof GramJs.Message)) return false;
+
+  // The channel post and its forwarded copy in the linked group have different message IDs.
+  const groupId = getApiChatIdFromMtpPeer(root.peerId);
+  const group = discussion.chats.map((item) => buildApiChatFromPreview(item))
+    .find((item) => item?.id === groupId);
+  if (!group?.accessHash || group.id === chat.id || group.type !== 'chatTypeSuperGroup') return false;
+  if (root.fwdFrom?.channelPost !== messageId || !root.fwdFrom.fromId
+    || getApiChatIdFromMtpPeer(root.fwdFrom.fromId) !== chat.id) return false;
+
+  return invokeRequest(new GramJs.messages.SendMessage({
+    peer: buildInputPeer(group.id, group.accessHash),
+    replyTo: new GramJs.InputReplyToMessage({ replyToMsgId: root.id }),
+    message: text.trim(),
+    randomId: generateRandomBigInt(),
+    noWebpage: true,
+  }), { shouldThrow: true, shouldReturnTrue: true });
+}
+
 export async function fetchDiscussionMessage({
   chat, messageId,
 }: {

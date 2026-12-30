@@ -1,7 +1,5 @@
 import type { Update } from '@tauri-apps/plugin-updater';
-import {
-  memo, useEffect, useRef, useState,
-} from '../../../lib/teact/teact';
+import { memo, useEffect, useState } from '../../../lib/teact/teact';
 import { getActions } from '../../../global';
 
 import type { FolderEditDispatch } from '../../../hooks/reducers/useFoldersReducer';
@@ -10,7 +8,6 @@ import { LeftColumnContent } from '../../../types';
 import { DEBUG } from '../../../config';
 import { selectCommunityPanelId } from '../../../global/selectors';
 import { IS_TAURI } from '../../../util/browser/globalEnvironment';
-import { IS_TOUCH_ENV } from '../../../util/browser/windowEnvironment';
 import buildClassName from '../../../util/buildClassName';
 
 import useSelector from '../../../hooks/data/useSelector';
@@ -51,10 +48,7 @@ type OwnProps = {
 };
 
 const TRANSITION_RENDER_COUNT = Object.keys(LeftColumnContent).length / 2;
-const BUTTON_CLOSE_DELAY_MS = 250;
 const TAURI_CHECK_UPDATE_INTERVAL = 10 * 60 * 1000;
-
-let closeTimeout: number | undefined;
 
 const LeftMain = ({
   content,
@@ -74,7 +68,6 @@ const LeftMain = ({
 }: OwnProps) => {
   const { openLeftColumnContent } = getActions();
   const [reelMode, setReelMode] = useState<'watch' | 'upload'>();
-  const [isNewChatButtonShown, setIsNewChatButtonShown] = useState(IS_TOUCH_ENV);
   const [tauriUpdate, setTauriUpdate] = useState<Update>();
   const [isTauriUpdateDownloading, setIsTauriUpdateDownloading] = useState(false);
 
@@ -99,30 +92,7 @@ const LeftMain = ({
     transitionClassNames: updateButtonClassNames,
   } = useShowTransitionDeprecated(isAppUpdateAvailable || Boolean(tauriUpdate));
 
-  const isMouseInsideRef = useRef(false);
-
-  const handleMouseEnter = useLastCallback(() => {
-    if (content !== LeftColumnContent.ChatList) {
-      return;
-    }
-    isMouseInsideRef.current = true;
-    setIsNewChatButtonShown(true);
-  });
-
-  const handleMouseLeave = useLastCallback(() => {
-    isMouseInsideRef.current = false;
-
-    if (closeTimeout) {
-      clearTimeout(closeTimeout);
-      closeTimeout = undefined;
-    }
-
-    closeTimeout = window.setTimeout(() => {
-      if (!isMouseInsideRef.current) {
-        setIsNewChatButtonShown(false);
-      }
-    }, BUTTON_CLOSE_DELAY_MS);
-  });
+  const showChatActions = content === LeftColumnContent.ChatList && !isForumPanelVisible && !isCommunityPanelRendered;
 
   const handleSelectContacts = useLastCallback(() => {
     openLeftColumnContent({ contentKey: LeftColumnContent.Contacts });
@@ -155,24 +125,6 @@ const LeftMain = ({
     openLeftColumnContent({ contentKey: LeftColumnContent.NewGroupStep1 });
   });
 
-  useEffect(() => {
-    let autoCloseTimeout: number | undefined;
-    if (content !== LeftColumnContent.ChatList) {
-      autoCloseTimeout = window.setTimeout(() => {
-        setIsNewChatButtonShown(false);
-      }, BUTTON_CLOSE_DELAY_MS);
-    } else if (isMouseInsideRef.current || IS_TOUCH_ENV) {
-      setIsNewChatButtonShown(true);
-    }
-
-    return () => {
-      if (autoCloseTimeout) {
-        clearTimeout(autoCloseTimeout);
-        autoCloseTimeout = undefined;
-      }
-    };
-  }, [content]);
-
   const checkTauriUpdate = useLastCallback(() => {
     window.tauri?.checkUpdate()
       .then((update) => setTauriUpdate(update ?? undefined))
@@ -194,11 +146,7 @@ const LeftMain = ({
   const lang = useLang();
 
   return (
-    <div
-      id="LeftColumn-main"
-      onMouseEnter={!IS_TOUCH_ENV ? handleMouseEnter : undefined}
-      onMouseLeave={!IS_TOUCH_ENV ? handleMouseLeave : undefined}
-    >
+    <div id="LeftColumn-main">
       <LeftMainHeader
         onWatchReels={() => setReelMode('watch')}
         shouldHideSearch={isForumPanelVisible}
@@ -210,7 +158,10 @@ const LeftMain = ({
         isClosingSearch={isClosingSearch}
         isFoldersSidebarShown={isFoldersSidebarShown}
       />
-      <ReelStudio mode={reelMode} onClose={() => setReelMode(undefined)} />
+      <ReelStudio
+        mode={reelMode}
+        onClose={() => setReelMode((current) => (current === reelMode ? undefined : current))}
+      />
       <Transition
         name={shouldSkipTransition ? 'none' : 'zoomFade'}
         renderCount={TRANSITION_RENDER_COUNT}
@@ -275,9 +226,8 @@ const LeftMain = ({
         />
       )}
       <NewChatButton
-        onUploadReel={content === LeftColumnContent.ChatList && !isForumPanelVisible
-          ? () => setReelMode('upload') : undefined}
-        isShown={isNewChatButtonShown}
+        onUploadReel={showChatActions ? () => setReelMode('upload') : undefined}
+        isShown={showChatActions}
         onNewPrivateChat={handleSelectContacts}
         onNewChannel={handleSelectNewChannel}
         onNewGroup={handleSelectNewGroup}
