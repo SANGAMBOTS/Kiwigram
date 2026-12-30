@@ -518,7 +518,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean canShowStoryHint;
     private boolean storyHintShown;
     private FragmentFloatingButton floatingButton3;
-    private FragmentFloatingButton floatingButtonStories;
+    private FragmentFloatingButton floatingButtonStories, reelUploadButton;
     private ButtonWithCounterView addChatsToCommunityButton;
     private ChatActivityFadeView communityBottomFadeView;
     private ChatAvatarContainer avatarContainer;
@@ -4704,6 +4704,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         searchTabsAndFiltersLayout.addView(filtersView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
+        reelUploadButton = new FragmentFloatingButton(context, resourceProvider, true);
+        reelUploadButton.setContentDescription("Upload reel");
+        reelUploadButton.setImageResource(R.drawable.msg_video);
+        reelUploadButton.setOnClickListener(v -> presentFragment(new ReelUploadActivity()));
+        contentView.addView(reelUploadButton, FragmentFloatingButton.createSubButtonLayoutParams());
+
         floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
         floatingButtonStories.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
         floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
@@ -8845,6 +8851,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (floatingButtonStories != null) {
             floatingButtonStories.setButtonVisible(isVisible, animated);
+            reelUploadButton.setButtonVisible(isVisible, animated);
         }
     }
 
@@ -8858,6 +8865,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (floatingButtonStories != null) {
             floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
+            reelUploadButton.setTranslationY(baseTranslationY - dp(104));
             if (storyHint != null) {
                 storyHint.setTranslationY(baseTranslationY - dp(52));
             }
@@ -14355,6 +14363,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (floatingButtonStories != null) {
                         floatingButtonStories.updateColors();
+                        reelUploadButton.updateColors();
                     }
 
                     iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
