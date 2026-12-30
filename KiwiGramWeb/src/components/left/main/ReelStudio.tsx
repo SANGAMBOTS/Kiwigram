@@ -118,12 +118,25 @@ function ReelStudio({ mode, onClose }: OwnProps) {
     try {
       setStatus('Preparing cover…');
       const image = cover || await makeCover(playerRef.current);
+      setStatus('Verifying account...');
+      const config = await fetch(API + '/auth', { credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .catch(() => undefined);
+      if (!config?.ok) {
+        setStatus('Reels service unavailable. Your video has not been sent.');
+        return;
+      }
+      const { main } = await config.json();
       const account = await callApi('getChatByUsername', 'REELS_Rbot');
       if (!account?.chat || account.user?.type !== 'userTypeBot') throw new Error();
-      const session = await callApi('requestMainWebView', { peer: account.chat, bot: account.user });
+      const identity = { peer: account.chat, bot: account.user };
+      const session = main
+        ? await callApi('requestMainWebView', identity)
+        : await callApi('requestWebView', {
+          ...identity, url: 'https://kiwigramm.vercel.app/', isFromBotMenu: true,
+        });
       const proof = session?.url && new URLSearchParams(new URL(session.url).hash.slice(1)).get('tgWebAppData');
       if (!proof) {
-        setStatus('Could not verify your account. Please try again later.');
+        setStatus('Telegram verification unavailable. Your video has not been sent.');
         return;
       }
       const form = new FormData();
@@ -257,7 +270,7 @@ function ReelStudio({ mode, onClose }: OwnProps) {
               onInput={(event) => setTags(event.currentTarget.value)}
             />
             <small className="ReelNote">
-              Public immediately. Your account ID is shared with moderators and hidden from viewers.
+              Publish verifies your Telegram ID for moderators. Your reel goes public without your account ID.
               Avoid personal details in captions and file metadata.
             </small>
             <button
@@ -285,7 +298,14 @@ function ReelStudio({ mode, onClose }: OwnProps) {
                 onError={() => setStatus('Playback failed. Try another reel.')}
               />
             )}
-            {reel && <p className="ReelText">#{reel.id} {reel.caption}</p>}
+            {reel && (
+              <p className="ReelText">
+                #
+                {reel.id}
+                {' '}
+                {reel.caption}
+              </p>
+            )}
             <button type="button" className="ReelButton primary" disabled={isBusy} onClick={watch}>
               {cursor ? 'Next reel' : 'Play latest reel'}
             </button>
