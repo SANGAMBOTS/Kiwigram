@@ -3,6 +3,7 @@ import { memo, useEffect, useRef, useState } from '../../../lib/teact/teact';
 import { callApi } from '../../../api/gramjs';
 
 import Modal from '../../ui/Modal';
+import ReelPlayer from './ReelPlayer';
 
 import './ReelStudio.scss';
 
@@ -50,44 +51,14 @@ function ReelStudio({ mode, onClose }: OwnProps) {
   const [cover, setCover] = useState<File>();
   const [caption, setCaption] = useState('');
   const [tags, setTags] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const [reel, setReel] = useState<{ id: string; caption: string }>();
-  const [cursor, setCursor] = useState('');
   const [isReady, setIsReady] = useState(false);
   const playerRef = useRef<HTMLVideoElement>();
   const activeRef = useRef(false);
   const preview = usePreview(video);
   const poster = usePreview(cover);
-  const stream = mode === 'watch' && reel ? API + '?video=' + reel.id : undefined;
-
-  async function watch() {
-    if (activeRef.current) return;
-    activeRef.current = true;
-    setIsBusy(true);
-    setStatus('Getting a reel…');
-    try {
-      const response = await fetch(API + '?before=' + (cursor || '0'), {
-        credentials: 'omit', referrerPolicy: 'no-referrer',
-      });
-      if (response.status === 204) {
-        setCursor('');
-        setStatus('No more reels. Check back later.');
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const next = await response.json();
-      if (!/^[0-9]+$/.test(next.id) || typeof next.caption !== 'string') throw new Error();
-      setReel(next);
-      setCursor(next.id);
-      setStatus('');
-    } catch {
-      setStatus('Could not load this reel. Please try again.');
-    } finally {
-      activeRef.current = false;
-      setIsBusy(false);
-    }
-  }
 
   async function chooseCover(file?: File) {
     try {
@@ -145,7 +116,7 @@ function ReelStudio({ mode, onClose }: OwnProps) {
       form.append('cover', image, 'cover.jpg');
       form.append('video', video, 'reel.mp4');
       setStatus('Uploading reel...');
-      const response = await fetch(API, {
+      const response = await fetch(API + (anonymous ? '?identity=anonymous' : '?identity=public'), {
         method: 'POST', body: form, credentials: 'omit', referrerPolicy: 'no-referrer',
       });
       if (response.status === 403) {
@@ -178,6 +149,8 @@ function ReelStudio({ mode, onClose }: OwnProps) {
     }
   }
 
+  if (mode === 'watch') return <ReelPlayer api={API} onClose={onClose} />;
+
   return (
     <Modal
       isOpen={Boolean(mode)}
@@ -186,135 +159,113 @@ function ReelStudio({ mode, onClose }: OwnProps) {
         onClose();
       }}
       hasCloseButton
-      title={mode === 'upload' ? 'New reel' : 'Watch Reels'}
+      title="New reel"
       className="KiwiReelModal"
     >
       <div className="KiwiReelBody">
-        {mode === 'upload' ? (
-          <>
-            {preview && (
-              <video
-                className="ReelVideo"
-                ref={playerRef}
-                src={preview}
-                controls
-                playsInline
-                preload="auto"
-                onCanPlay={() => setIsReady(true)}
-                onError={() => setStatus('Unsupported video format.')}
-              />
-            )}
+        {preview && (
+          <video
+            className="ReelVideo"
+            ref={playerRef}
+            src={preview}
+            controls
+            playsInline
+            preload="auto"
+            onCanPlay={() => setIsReady(true)}
+            onError={() => setStatus('Unsupported video format.')}
+          />
+        )}
+        <label className="ReelPicker">
+          {video ? 'Change video' : 'Choose MP4 video · up to 2 GB'}
+          <input
+            className="ReelFile"
+            type="file"
+            accept="video/mp4"
+            disabled={isBusy}
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              input.value = '';
+              if (!file) return;
+              if (file.type !== 'video/mp4' || !file.size || file.size > MAX_BYTES) {
+                setStatus('Choose a valid MP4 up to 2 GB.');
+                return;
+              }
+              setIsReady(false);
+              setVideo(file);
+              setCover(undefined);
+              setStatus('');
+            }}
+          />
+        </label>
+        {video && (
+          <div className="KiwiCover">
+            {poster && <img className="ReelCover" src={poster} alt="Selected cover" />}
+            <button
+              type="button"
+              className="ReelButton"
+              disabled={!isReady || isBusy}
+              onClick={() => chooseCover()}
+            >
+              Use current frame
+            </button>
             <label className="ReelPicker">
-              {video ? 'Change video' : 'Choose MP4 video · up to 2 GB'}
+              Choose cover
               <input
                 className="ReelFile"
                 type="file"
-                accept="video/mp4"
+                accept="image/*"
                 disabled={isBusy}
                 onChange={(event) => {
-                  const input = event.currentTarget;
-                  const file = input.files?.[0];
-                  input.value = '';
-                  if (!file) return;
-                  if (file.type !== 'video/mp4' || !file.size || file.size > MAX_BYTES) {
-                    setStatus('Choose a valid MP4 up to 2 GB.');
-                    return;
-                  }
-                  setIsReady(false);
-                  setVideo(file);
-                  setCover(undefined);
-                  setStatus('');
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void chooseCover(file);
                 }}
               />
             </label>
-            {video && (
-              <div className="KiwiCover">
-                {poster && <img className="ReelCover" src={poster} alt="Selected cover" />}
-                <button
-                  type="button"
-                  className="ReelButton"
-                  disabled={!isReady || isBusy}
-                  onClick={() => chooseCover()}
-                >
-                  Use current frame
-                </button>
-                <label className="ReelPicker">
-                  Choose cover
-                  <input
-                    className="ReelFile"
-                    type="file"
-                    accept="image/*"
-                    disabled={isBusy}
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = '';
-                      if (file) void chooseCover(file);
-                    }}
-                  />
-                </label>
-              </div>
-            )}
-            <textarea
-              className="ReelField"
-              aria-label="Caption"
-              rows={3}
-              placeholder="Write a caption…"
-              value={caption}
-              disabled={isBusy}
-              maxLength={650}
-              onInput={(event) => setCaption(event.currentTarget.value)}
-            />
-            <input
-              className="ReelField"
-              aria-label="Hashtags"
-              placeholder="#hashtags"
-              value={tags}
-              disabled={isBusy}
-              maxLength={220}
-              onInput={(event) => setTags(event.currentTarget.value)}
-            />
-            <small className="ReelNote">
-              Publish verifies your Telegram ID for moderators. Your reel goes public without your account ID.
-              Avoid personal details in captions and file metadata.
-            </small>
-            <button
-              type="button"
-              className="ReelButton primary"
-              onClick={upload}
-              disabled={!video || !isReady || isBusy}
-            >
-              Publish reel
-            </button>
-          </>
-        ) : (
-          <>
-            {stream && (
-              <video
-                className="ReelVideo"
-                key={stream}
-                src={stream}
-                crossOrigin="anonymous"
-                controls
-                playsInline
-                autoPlay
-                muted
-                loop
-                onError={() => setStatus('Playback failed. Try another reel.')}
-              />
-            )}
-            {reel && (
-              <p className="ReelText">
-                #
-                {reel.id}
-                {' '}
-                {reel.caption}
-              </p>
-            )}
-            <button type="button" className="ReelButton primary" disabled={isBusy} onClick={watch}>
-              {cursor ? 'Next reel' : 'Play latest reel'}
-            </button>
-          </>
+          </div>
         )}
+        <textarea
+          className="ReelField"
+          aria-label="Caption"
+          rows={3}
+          placeholder="Write a caption…"
+          value={caption}
+          disabled={isBusy}
+          maxLength={650}
+          onInput={(event) => setCaption(event.currentTarget.value)}
+        />
+        <input
+          className="ReelField"
+          aria-label="Hashtags"
+          placeholder="#hashtags"
+          value={tags}
+          disabled={isBusy}
+          maxLength={220}
+          onInput={(event) => setTags(event.currentTarget.value)}
+        />
+        <label className="ReelPrivacy">
+          <input
+            type="checkbox"
+            checked={anonymous}
+            disabled={isBusy}
+            onChange={(event) => setAnonymous(event.currentTarget.checked)}
+          />
+          Post anonymously
+        </label>
+        <small className="ReelNote">
+          {anonymous ? 'Your name is hidden on this public reel.' : 'Your Telegram name appears on this public reel.'}
+          {' '}
+          Moderators see your ID. Comments use your profile.
+        </small>
+        <button
+          type="button"
+          className="ReelButton primary"
+          onClick={upload}
+          disabled={!video || !isReady || isBusy}
+        >
+          Publish reel
+        </button>
         {status && <p className="ReelText" role="status">{status}</p>}
       </div>
     </Modal>
