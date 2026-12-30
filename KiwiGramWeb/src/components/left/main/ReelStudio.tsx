@@ -160,12 +160,16 @@ function ReelStudio({ mode, onClose }: OwnProps) {
         setStatus('Upload limit reached. Try again later.');
         return;
       }
-      if (response.status !== 201) throw new Error();
+      if (response.status !== 201) {
+        setStatus('Could not publish reel (HTTP ' + response.status + '). Check your uploads before retrying.');
+        return;
+      }
       setVideo(undefined);
       setCover(undefined);
       setCaption('');
       setTags('');
-      setStatus('Reel published.');
+      const receipt = await response.json().catch(() => undefined);
+      setStatus(receipt?.id ? 'Reel published. ID #' + receipt.id : 'Reel published.');
     } catch {
       setStatus('Upload failed. Please try again later.');
     } finally {
