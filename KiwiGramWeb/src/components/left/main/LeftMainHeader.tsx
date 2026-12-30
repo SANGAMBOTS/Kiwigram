@@ -42,6 +42,7 @@ import StatusButton from './StatusButton';
 import './LeftMainHeader.scss';
 
 type OwnProps = {
+  onWatchReels: NoneToVoidFunction;
   shouldHideSearch?: boolean;
   content: LeftColumnContent;
   contactsFilter: string;
@@ -73,6 +74,7 @@ const CLEAR_CHAT_SEARCH_PARAM = { id: undefined };
 const IS_WITH_WINDOW_BUTTONS = IS_TAURI && IS_MAC_OS;
 
 const LeftMainHeader = ({
+  onWatchReels,
   shouldHideSearch,
   content,
   contactsFilter,
@@ -284,6 +286,22 @@ const LeftMainHeader = ({
             canShow={withStoryToggler}
           />
         </SearchInput>
+        {content === LeftColumnContent.ChatList && !shouldHideSearch && !isSearchFocused && (
+          <Button
+            round
+            size="smaller"
+            color="translucent"
+            ariaLabel="Watch Reels"
+            onClick={onWatchReels}
+            className="ReelWatchButton"
+          >
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.8" />
+              <path d="M3 9h18M8 3l4 6m2-6 4 6" stroke="currentColor" stroke-width="1.8" />
+              <path d="M10 11.5v7l6-3.5z" fill="currentColor" />
+            </svg>
+          </Button>
+        )}
         {isCurrentUserPremium && <StatusButton />}
         {hasPasscode && (
           <Button

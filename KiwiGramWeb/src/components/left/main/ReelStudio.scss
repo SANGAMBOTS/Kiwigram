@@ -1,0 +1,104 @@
+#LeftColumn-main {
+  .ReelWatchButton {
+    flex-shrink: 0;
+    margin-inline-start: 0.375rem;
+  }
+
+  .NewChatButton > .ReelUploadButton {
+    position: absolute;
+    inset-inline-end: calc(100% + 0.625rem);
+    bottom: 0;
+  }
+}
+
+.KiwiReelBody .KiwiCover {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.KiwiReelBody .ReelButton,
+.KiwiReelBody .ReelPicker {
+  cursor: pointer;
+
+  flex: 1;
+
+  min-height: 2.5rem;
+  padding: 0.625rem;
+  border: none;
+  border-radius: 1.5rem;
+
+  color: var(--color-text);
+  text-align: center;
+
+  background: var(--color-background-secondary);
+}
+
+.KiwiReelBody .ReelButton.primary {
+  color: var(--color-white);
+  background: var(--color-primary);
+}
+
+.KiwiReelBody {
+  overflow-y: auto;
+  display: grid;
+  gap: 0.75rem;
+
+  max-height: 75vh;
+  padding: 0.5rem 1rem 1rem;
+
+  .ReelButton:disabled {
+    opacity: 0.55;
+  }
+
+  .ReelPicker {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ReelFile {
+    cursor: pointer;
+
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    opacity: 0;
+  }
+
+  .ReelField {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--color-borders);
+    border-radius: 0.75rem;
+
+    color: var(--color-text);
+
+    background: transparent;
+  }
+
+  .ReelNote {
+    color: var(--color-text-secondary);
+  }
+
+  .ReelVideo {
+    width: 100%;
+    max-height: 40vh;
+    border-radius: 1rem;
+    background: black;
+  }
+
+  .ReelCover {
+    aspect-ratio: 9 / 16;
+    width: 3rem;
+    border-radius: 0.5rem;
+  }
+
+  .ReelText {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}

@@ -29,6 +29,7 @@ import CommunityPanel from './community/CommunityPanel';
 import ContactList from './ContactList.async';
 import ForumPanel from './forum/ForumPanel';
 import LeftMainHeader from './LeftMainHeader';
+import ReelStudio from './ReelStudio';
 
 import './LeftMain.scss';
 
@@ -72,6 +73,7 @@ const LeftMain = ({
   isFoldersSidebarShown,
 }: OwnProps) => {
   const { openLeftColumnContent } = getActions();
+  const [reelMode, setReelMode] = useState<'watch' | 'upload'>();
   const [isNewChatButtonShown, setIsNewChatButtonShown] = useState(IS_TOUCH_ENV);
   const [tauriUpdate, setTauriUpdate] = useState<Update>();
   const [isTauriUpdateDownloading, setIsTauriUpdateDownloading] = useState(false);
@@ -198,6 +200,7 @@ const LeftMain = ({
       onMouseLeave={!IS_TOUCH_ENV ? handleMouseLeave : undefined}
     >
       <LeftMainHeader
+        onWatchReels={() => setReelMode('watch')}
         shouldHideSearch={isForumPanelVisible}
         content={content}
         contactsFilter={contactsFilter}
@@ -207,6 +210,7 @@ const LeftMain = ({
         isClosingSearch={isClosingSearch}
         isFoldersSidebarShown={isFoldersSidebarShown}
       />
+      <ReelStudio mode={reelMode} onClose={() => setReelMode(undefined)} />
       <Transition
         name={shouldSkipTransition ? 'none' : 'zoomFade'}
         renderCount={TRANSITION_RENDER_COUNT}
@@ -271,6 +275,8 @@ const LeftMain = ({
         />
       )}
       <NewChatButton
+        onUploadReel={content === LeftColumnContent.ChatList && !isForumPanelVisible
+          ? () => setReelMode('upload') : undefined}
         isShown={isNewChatButtonShown}
         onNewPrivateChat={handleSelectContacts}
         onNewChannel={handleSelectNewChannel}

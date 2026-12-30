@@ -19,6 +19,7 @@ import MenuItem from '../ui/MenuItem';
 import './NewChatButton.scss';
 
 type OwnProps = {
+  onUploadReel?: NoneToVoidFunction;
   isShown: boolean;
   onNewPrivateChat: () => void;
   onNewChannel: () => void;
@@ -27,6 +28,7 @@ type OwnProps = {
 };
 
 const NewChatButton = ({
+  onUploadReel,
   isShown,
   onNewPrivateChat,
   onNewChannel,
@@ -90,6 +92,25 @@ const NewChatButton = ({
 
   return (
     <div className={fabClassName} dir={lang.isRtl ? 'rtl' : undefined}>
+      {shouldRender && onUploadReel && !isMenuOpen && (
+        <Button
+          round
+          color="primary"
+          className="ReelUploadButton"
+          ariaLabel="Upload reel"
+          onClick={() => (isAccountFrozen ? openFrozenAccountModal() : onUploadReel())}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 16V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </Button>
+      )}
       <Button
         round
         color="primary"
