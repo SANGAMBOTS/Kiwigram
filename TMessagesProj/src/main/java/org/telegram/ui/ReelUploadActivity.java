@@ -162,7 +162,7 @@ public class ReelUploadActivity extends BaseFragment {
         chooseCover=button("Choose cover from gallery",v->pick(IMAGE));add(chooseCover);
         caption=input("Write a caption…",650,3);add(caption);
         tags=input("#hashtags",220,1);add(tags);
-        add(label("Upload to @"+BOT+" via Telegram. Video and cover appear in your bot chat and private storage channels. Channel admins can view them. Uploads wait for review.",13,muted));
+        add(label("Upload to @"+BOT+" via Telegram. Video and cover appear in your bot chat and private storage channels. Channel admins can view them. Your video and caption publish immediately. Moderators can see your account ID.",13,muted));
         share=button("Upload reel",v->upload());share.setBackground(card(0xff3367e8));share.setTextColor(Color.WHITE);
         buttons(button("Save draft",v->saveDraft()),share);
         ready();
@@ -310,7 +310,7 @@ public class ReelUploadActivity extends BaseFragment {
                 }catch(Exception e){AndroidUtilities.runOnUIThread(()->{if(task==generation)fail("Cannot prepare cover");});return;}
                 AndroidUtilities.runOnUIThread(()->{
                     if(task!=generation)return;
-                    String header="#kiwireel "+key+" ";
+                    String header="#kiwireel publish "+key+" ";
                     showReceipt(id,key);
                     send(id,jpg.getAbsolutePath(),null,"image/jpeg",header+"cover");
                     send(id,null,video,"video/mp4",header+"video\n"+text);

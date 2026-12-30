@@ -1,51 +1,16 @@
 import { memo, useEffect, useRef, useState } from '../../../lib/teact/teact';
 
-import type { ApiChat, ApiMessage, ApiOnProgress } from '../../../api/types';
-import { ApiMediaFormat, MAIN_THREAD_ID } from '../../../api/types';
-
-import { getVideoMediaHash } from '../../../global/helpers';
 import { callApi } from '../../../api/gramjs';
-
-import useMedia from '../../../hooks/useMedia';
 
 import Modal from '../../ui/Modal';
 
 import './ReelStudio.scss';
 
-const BOT = 'REELS_Rbot';
+const API = 'https://kiwigram-bot.onrender.com/v1/reels';
 const MAX_BYTES = 2 ** 31;
 const MAX_CAPTION = 900;
 const COVER_WIDTH = 720;
 const COVER_HEIGHT = 1280;
-const WAIT_MS = 1500;
-const RETRIES = 15;
-const HISTORY_LIMIT = 20;
-
-async function resolveBot() {
-  const result = await callApi('getChatByUsername', BOT);
-  if (!result?.chat || result.user?.type !== 'userTypeBot') throw new Error('Cannot reach the Reels bot.');
-  return result.chat;
-}
-
-async function history(chat: ApiChat) {
-  const response = await callApi('fetchMessages', { chat, threadId: MAIN_THREAD_ID, limit: HISTORY_LIMIT });
-  if (!response) throw new Error('Cannot check bot messages.');
-  return response.messages.filter((message) => !message.isOutgoing);
-}
-
-async function sendPart(chat: ApiChat, file: File, text: string, onProgress: ApiOnProgress) {
-  const blobUrl = URL.createObjectURL(file);
-  try {
-    await callApi('sendMessage', {
-      chat, text, attachment: {
-        blobUrl, uniqueId: crypto.randomUUID(), filename: file.name, mimeType: file.type,
-        size: file.size, shouldSendAsFile: true,
-      },
-    }, onProgress);
-  } finally {
-    URL.revokeObjectURL(blobUrl);
-  }
-}
 
 async function makeCover(source: HTMLVideoElement | ImageBitmap) {
   const canvas = document.createElement('canvas');
@@ -87,27 +52,14 @@ function ReelStudio({ mode, onClose }: OwnProps) {
   const [tags, setTags] = useState('');
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const [reel, setReel] = useState<ApiMessage>();
+  const [reel, setReel] = useState<{ id: string; caption: string }>();
   const [cursor, setCursor] = useState('');
   const [isReady, setIsReady] = useState(false);
   const playerRef = useRef<HTMLVideoElement>();
   const activeRef = useRef(false);
   const preview = usePreview(video);
   const poster = usePreview(cover);
-  const media = reel?.content.video || reel?.content.document;
-  const hash = mode === 'watch' && media && getVideoMediaHash(media, 'full');
-  const stream = useMedia(hash, false, ApiMediaFormat.Progressive);
-
-  async function receive(chat: ApiChat, accepts: (message: ApiMessage) => boolean) {
-    for (let attempt = 0; attempt < RETRIES; attempt++) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, WAIT_MS);
-      });
-      const response = (await history(chat)).find(accepts);
-      if (response) return response;
-    }
-    throw new Error('No confirmation yet. Check @REELS_Rbot before retrying.');
-  }
+  const stream = mode === 'watch' && reel ? API + '?video=' + reel.id : undefined;
 
   async function watch() {
     if (activeRef.current) return;
@@ -115,24 +67,22 @@ function ReelStudio({ mode, onClose }: OwnProps) {
     setIsBusy(true);
     setStatus('Getting a reel…');
     try {
-      const chat = await resolveBot();
-      const latest = (await history(chat))[0]?.id || 0;
-      await callApi('sendMessage', { chat, text: cursor ? '/watch ' + cursor : '/watch' });
-      const next = await receive(chat, (message) => message.id > latest
-        && Boolean(message.content.text?.text.startsWith('#kiwiwatch ')));
-      const marker = next.content.text!.text.split('\n')[0].slice('#kiwiwatch '.length);
-      if (marker === 'end') {
+      const response = await fetch(API + '?before=' + (cursor || '0'), {
+        credentials: 'omit', referrerPolicy: 'no-referrer',
+      });
+      if (response.status === 204) {
         setCursor('');
-        setStatus('No more approved reels. Check back later.');
-      } else if (/^\d+$/.test(marker) && (next.content.document || next.content.video)) {
-        setReel(next);
-        setCursor(marker);
-        setStatus('');
-      } else {
-        setStatus('Reel unavailable. Please try again.');
+        setStatus('No more reels. Check back later.');
+        return;
       }
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Cannot load reel.');
+      if (!response.ok) throw new Error();
+      const next = await response.json();
+      if (!/^[0-9]+$/.test(next.id) || typeof next.caption !== 'string') throw new Error();
+      setReel(next);
+      setCursor(next.id);
+      setStatus('');
+    } catch {
+      setStatus('Could not load this reel. Please try again.');
     } finally {
       activeRef.current = false;
       setIsBusy(false);
@@ -168,28 +118,43 @@ function ReelStudio({ mode, onClose }: OwnProps) {
     try {
       setStatus('Preparing cover…');
       const image = cover || await makeCover(playerRef.current);
-      const chat = await resolveBot();
-      const key = crypto.randomUUID();
-      const header = '#kiwireel ' + key;
-      await sendPart(chat, image, header + ' cover', () => setStatus('Sending cover…'));
-      await sendPart(chat, video, header + ' video\n' + description, (value) => {
-        setStatus('Uploading video · ' + Math.round(value * 100) + '%');
-      });
-      setStatus('Waiting for both files…');
-      const receipt = await receive(chat, (message) => {
-        const text = message.content.text?.text;
-        return Boolean(text?.endsWith('[upload ' + key + ']') && !text.startsWith('Saved '));
-      });
-      const text = receipt.content.text!.text;
-      setStatus(text.split('[upload ')[0].trim());
-      if (text.startsWith('Reel received')) {
-        setVideo(undefined);
-        setCover(undefined);
-        setCaption('');
-        setTags('');
+      const account = await callApi('getChatByUsername', 'REELS_Rbot');
+      if (!account?.chat || account.user?.type !== 'userTypeBot') throw new Error();
+      const session = await callApi('requestMainWebView', { peer: account.chat, bot: account.user });
+      const proof = session?.url && new URLSearchParams(new URL(session.url).hash.slice(1)).get('tgWebAppData');
+      if (!proof) {
+        setStatus('Could not verify your account. Please try again later.');
+        return;
       }
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed. Check the bot chat.');
+      const form = new FormData();
+      form.append('auth', proof);
+      form.append('caption', description);
+      form.append('cover', image, 'cover.jpg');
+      form.append('video', video, 'reel.mp4');
+      setStatus('Uploading reel...');
+      const response = await fetch(API, {
+        method: 'POST', body: form, credentials: 'omit', referrerPolicy: 'no-referrer',
+      });
+      if (response.status === 403) {
+        setStatus('Uploads are disabled for this account.');
+        return;
+      }
+      if (response.status === 401) {
+        setStatus('Account verification failed. Try again.');
+        return;
+      }
+      if (response.status === 429) {
+        setStatus('Upload limit reached. Try again later.');
+        return;
+      }
+      if (response.status !== 201) throw new Error();
+      setVideo(undefined);
+      setCover(undefined);
+      setCaption('');
+      setTags('');
+      setStatus('Reel published.');
+    } catch {
+      setStatus('Upload failed. Please try again later.');
     } finally {
       activeRef.current = false;
       setIsBusy(false);
@@ -292,7 +257,8 @@ function ReelStudio({ mode, onClose }: OwnProps) {
               onInput={(event) => setTags(event.currentTarget.value)}
             />
             <small className="ReelNote">
-              Video and cover go to @REELS_Rbot and private storage for review. Channel admins can see them.
+              Public immediately. Your account ID is shared with moderators and hidden from viewers.
+              Avoid personal details in captions and file metadata.
             </small>
             <button
               type="button"
@@ -300,18 +266,26 @@ function ReelStudio({ mode, onClose }: OwnProps) {
               onClick={upload}
               disabled={!video || !isReady || isBusy}
             >
-              Upload reel
+              Publish reel
             </button>
           </>
         ) : (
           <>
             {stream && (
-              <video className="ReelVideo" key={stream} src={stream} controls playsInline autoPlay muted loop />
+              <video
+                className="ReelVideo"
+                key={stream}
+                src={stream}
+                crossOrigin="anonymous"
+                controls
+                playsInline
+                autoPlay
+                muted
+                loop
+                onError={() => setStatus('Playback failed. Try another reel.')}
+              />
             )}
-            {reel && <p className="ReelText">{reel.content.text?.text.split('\n').slice(1).join('\n')}</p>}
-            <small className="ReelNote">
-              Each request sends /watch to @REELS_Rbot. Videos appear in your Telegram bot chat.
-            </small>
+            {reel && <p className="ReelText">#{reel.id} {reel.caption}</p>}
             <button type="button" className="ReelButton primary" disabled={isBusy} onClick={watch}>
               {cursor ? 'Next reel' : 'Play latest reel'}
             </button>
