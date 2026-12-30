@@ -102,3 +102,64 @@
     white-space: pre-wrap;
   }
 }
+
+.KiwiReelBody .ReelPrivacy {
+  cursor: pointer;
+
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-borders);
+  border-radius: 1rem;
+
+  color: var(--color-text);
+  text-align: start;
+
+  background: var(--color-background-secondary);
+
+  span:first-child { flex: 1; }
+  small {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-text-secondary);
+  }
+  b {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+  }
+  &:disabled { opacity: 0.6; }
+  &:focus-visible { outline: 2px solid var(--color-primary); }
+  .ReelSwitch {
+    display: flex;
+    align-items: center;
+
+    width: 2.875rem;
+    height: 1.625rem;
+    padding: 0.1875rem;
+    border-radius: 2rem;
+
+    background: #696a70;
+
+    &::after {
+      content: '';
+
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 50%;
+
+      background: white;
+      box-shadow: 0 1px 4px #0004;
+
+      transition: transform 160ms ease;
+    }
+  }
+  &[aria-checked='true'] {
+    b { color: var(--color-primary); }
+    .ReelSwitch {
+      background: var(--color-primary);
+      &::after { transform: translateX(1.25rem); }
+    }
+  }
+}

@@ -14,6 +14,10 @@ type Reel = { id: string; caption: string; author: string; channel?: string; pos
 type OwnProps = { api: string; onClose: NoneToVoidFunction };
 
 const paths = {
+  share: 'M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3',
+  save: 'M5 3h14v18l-7-5-7 5Z',
+  repeat: 'M3 11V8a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m6 5v3a3 3 0 0 1-3 3H6m3-3-3 3 3 3',
+  more: 'M5 12h.2M12 12h.2M19 12h.2',
   heart: 'M12 21 3 12C-3 4 7 0 12 6C17 0 27 4 21 12Z',
   comment: 'M21 11a9 9 0 0 1-13 8l-5 2 1-5a9 9 0 1 1 17-5Z',
   close: 'M6 6l12 12M6 18 18 6',
@@ -28,6 +32,10 @@ const paths = {
 };
 
 function ReelPlayer({ api, onClose }: OwnProps) {
+  const [auto, setAuto] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [stats, setStats] = useState<{ id: string; likes: number; shares?: number }>();
   const [likedId, setLikedId] = useState('');
   const socialRef = useRef(false);
   const [mini, setMini] = useState(false);
@@ -44,6 +52,42 @@ function ReelPlayer({ api, onClose }: OwnProps) {
   const progressRef = useRef<HTMLInputElement>();
   const historyRef = useRef<Reel[]>([]);
   const requestRef = useRef<AbortController>();
+
+  useEffect(() => {
+    setMenu(false);
+    if (!reel?.channel || !reel.post) return undefined;
+    let active = true;
+    const { channel, post, peer, id } = reel;
+    void (async () => {
+      const chat = await fetchChatByUsername(getGlobal(), channel);
+      if (!active || !chat || chat.id !== peer) return;
+      const result = await callApi('fetchMessage', { chat, messageId: post });
+      if (!active || !result || typeof result !== 'object') return;
+      const heart = result.message.reactions?.results.find(({ reaction }) => (
+        reaction.type === 'emoji' && reaction.emoticon.startsWith('\u2764')
+      ));
+      setStats({ id, likes: heart?.count || 0, shares: result.message.forwardsCount });
+      setLikedId(heart?.chosenOrder !== undefined ? id : '');
+    })().catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [reel]);
+
+  async function share() {
+    if (!reel) return;
+    const url = reel.channel && reel.post ? 'https://t.me/' + reel.channel + '/' + reel.post
+      : api + '?video=' + reel.id;
+    try {
+      if (navigator.share) await navigator.share({ url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setNotice('Link copied');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setNotice('Sharing unavailable');
+    }
+  }
 
   async function social(action: 'comments' | 'like') {
     if (!reel?.channel || !reel.post || socialRef.current) return;
@@ -64,6 +108,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       const add = chosen.length === others.length;
       if (add) others.push({ type: 'emoji', emoticon: '\u2764' });
       await callApi('sendReaction', { chat, messageId: reel.post, reactions: others });
+      if (stats?.id === reel.id) setStats({ ...stats, likes: Math.max(0, stats.likes + (add ? 1 : -1)) });
       setLikedId(add ? reel.id : '');
     } catch {
       setNotice(action === 'like' ? 'Reaction unavailable' : 'Comments unavailable');
@@ -77,6 +122,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     const list = historyRef.current;
     const index = list.findIndex((item) => item.id === reel?.id) + step;
     if (index < 0) return;
+    setMenu(false);
     setNotice('');
     if (list[index]) {
       setReel(list[index]);
@@ -90,6 +136,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
         signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
       });
       if (response.status === 204) {
+        setAuto(false);
         setNotice(list.length ? 'All caught up' : 'No reels yet');
         return;
       }
@@ -253,7 +300,14 @@ function ReelPlayer({ api, onClose }: OwnProps) {
 
   function control(icon: keyof typeof paths, title: string, action: NoneToVoidFunction, disabled = false) {
     return (
-      <button type="button" title={title} aria-label={title} onClick={action} disabled={disabled}>
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        className={'reel-' + icon}
+        onClick={action}
+        disabled={disabled}
+      >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d={paths[icon]} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
@@ -261,6 +315,9 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     );
   }
 
+  const bookmarked = reel && saved.includes(reel.id);
+  const currentStats = stats?.id === reel?.id ? stats : undefined;
+  const dismiss = notice.includes('unavailable') || notice === 'Link copied';
   return (
     <Portal>
       <div className={mini ? 'KiwiViewer mini' : 'KiwiViewer'}>
@@ -270,7 +327,8 @@ function ReelPlayer({ api, onClose }: OwnProps) {
             ref={videoRef}
             autoPlay
             playsInline
-            loop
+            loop={!auto}
+            onEnded={() => { if (auto) void navigate(1); }}
             onPlaying={() => {
               setPaused(false);
               setLoading(false);
@@ -287,16 +345,66 @@ function ReelPlayer({ api, onClose }: OwnProps) {
             {control(mini ? 'expand' : 'minimize', mini ? 'Expand' : 'Minimize', () => setMini(!mini))}
             {control('close', 'Close', onClose)}
           </header>
+          {paused && !failed && !loading && !notice && (
+            <div className="ReelPlay">{control('play', 'Play', toggle)}</div>
+          )}
           <div className="ReelRail">
             {Boolean(reel?.post) && (
-              <div className={likedId === reel?.id ? 'ReelSocial liked' : 'ReelSocial'}>
-                {control('heart', 'Toggle heart', () => social('like'))}
+              <>
+                <div className={likedId === reel?.id ? 'ReelMetric liked' : 'ReelMetric'}>
+                  {control('heart', 'Toggle heart', () => social('like'))}
+                  {currentStats && <span>{currentStats.likes}</span>}
+                </div>
                 {control('comment', 'Comments', () => social('comments'))}
-              </div>
+              </>
             )}
-            {control('previous', 'Previous reel', () => navigate(-1), !reel || reel === historyRef.current[0])}
-            {control('next', 'Next reel', () => navigate(1))}
+            {control('repeat', 'Replay', () => {
+              const v = videoRef.current!;
+              v.currentTime = 0;
+              void v.play().catch(() => setPaused(true));
+            }, !reel)}
+            <div className="ReelMetric">
+              {control('share', 'Share reel', share, !reel)}
+              {currentStats?.shares !== undefined && <span>{currentStats.shares}</span>}
+            </div>
+            <div className={bookmarked ? 'ReelMetric saved' : 'ReelMetric'}>
+              {control('save', bookmarked ? 'Remove bookmark' : 'Bookmark for this session', () => {
+                if (reel) setSaved(bookmarked ? saved.filter((id) => id !== reel.id) : [...saved, reel.id]);
+              }, !reel)}
+            </div>
+            <div className={auto ? 'ReelMetric active' : 'ReelMetric'}>
+              {control('next', 'Next reel', () => navigate(1))}
+              <button type="button" className="ReelAuto" aria-pressed={auto} onClick={() => setAuto(!auto)}>
+                {auto ? 'Auto on' : 'Auto'}
+              </button>
+            </div>
+            {control('more', 'More options', () => setMenu(!menu))}
           </div>
+          {menu && (
+            <div className="ReelMenu">
+              <button type="button" onClick={() => navigate(-1)} disabled={!reel || reel === historyRef.current[0]}>
+                Previous reel
+              </button>
+              <button type="button" onClick={() => setAuto(!auto)}>
+                {auto ? 'Stop auto-scroll' : 'Start auto-scroll'}
+              </button>
+              {saved.length > 0 && <small>Saved this session</small>}
+              {saved.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setNotice('');
+                    setReel(historyRef.current.find((item) => item.id === id));
+                    setMenu(false);
+                  }}
+                >
+                  Reel #
+                  {id}
+                </button>
+              ))}
+            </div>
+          )}
           {(notice || failed || loading) && (
             <div className="ReelNotice" role="status">
               {notice || (failed ? 'Playback unavailable' : 'Loading...')}
@@ -305,12 +413,18 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                   type="button"
                   onClick={() => {
                     setNotice('');
-                    if (notice.includes('unavailable')) return;
+                    if (dismiss) return;
+                    if (notice === 'All caught up') {
+                      setReel(historyRef.current[0]);
+                      videoRef.current!.currentTime = 0;
+                      void videoRef.current!.play().catch(() => setPaused(true));
+                      return;
+                    }
                     if (failed) setRetry(retry + 1);
                     else void navigate(1);
                   }}
                 >
-                  {notice.includes('unavailable') ? 'Dismiss' : 'Retry'}
+                  {dismiss ? 'Dismiss' : notice === 'All caught up' ? 'Replay' : 'Retry'}
                 </button>
               )}
             </div>

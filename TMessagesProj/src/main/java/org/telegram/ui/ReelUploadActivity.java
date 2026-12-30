@@ -163,8 +163,13 @@ public class ReelUploadActivity extends BaseFragment {
         caption=input("Write a caption…",650,3);add(caption);
         tags=input("#hashtags",220,1);add(tags);
         add(label("Upload to @"+BOT+" via Telegram. Video and cover appear in your bot chat and private storage channels. Channel admins can view them. Your video and caption publish immediately. Moderators can see your account ID.",13,muted));
-        anonymous=new CheckBox(c);
-        anonymous.setText("Post anonymously (default: show Telegram name)");
+        anonymous=new android.widget.Switch(c);
+        anonymous.setText("Anonymous OFF - Show my name");
+        anonymous.setMinHeight(dp(48));
+        anonymous.setSwitchMinWidth(dp(48));
+        anonymous.setSwitchPadding(dp(8));
+        anonymous.setOnCheckedChangeListener((view,checked)->view.setText(
+                checked?"Anonymous ON - Hide my name":"Anonymous OFF - Show my name"));
         anonymous.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         add(anonymous);
         share=button("Upload reel",v->upload());share.setBackground(card(0xff3367e8));share.setTextColor(Color.WHITE);
@@ -178,6 +183,7 @@ public class ReelUploadActivity extends BaseFragment {
         fragmentView=scroll;return scroll;
     }
     private void ready(){
+        anonymous.setEnabled(!sending);
         share.setEnabled(!busy&&!sending&&video!=null&&cover!=null);
         share.setAlpha(share.isEnabled()?1f:.5f);
         boolean selected = video!=null;
@@ -272,10 +278,11 @@ public class ReelUploadActivity extends BaseFragment {
         }catch(SecurityException ex){Toast.makeText(context,"Choose files from local storage to save a draft.",Toast.LENGTH_LONG).show();return;}
         drafts.edit().putString("uri",video.toString()).putString("photo",galleryCover==null?"":galleryCover.toString())
             .putString("caption",caption.getText().toString()).putString("tags",tags.getText().toString())
-            .putLong("frame",frameUs).apply();
+            .putBoolean("anonymous",anonymous.isChecked()).putLong("frame",frameUs).apply();
         Toast.makeText(context,"Draft saved on this device",Toast.LENGTH_SHORT).show();
     }
     private void restoreDraft(){
+        anonymous.setChecked(drafts.getBoolean("anonymous",false));
         caption.setText(drafts.getString("caption",""));tags.setText(drafts.getString("tags",""));
         String uri=drafts.getString("uri","");
         if(uri.isEmpty())return;
@@ -284,7 +291,7 @@ public class ReelUploadActivity extends BaseFragment {
         load(Uri.parse(uri),false,drafts.getLong("frame",0));
     }
     private Uri pendingPhoto;
-    private CheckBox anonymous;
+    private android.widget.Switch anonymous;
     private void upload(){
         if(!share.isEnabled())return;
         StringBuilder text=new StringBuilder(caption.getText().toString().trim());

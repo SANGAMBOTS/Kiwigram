@@ -16,7 +16,7 @@
     position: absolute;
     inset: 0;
 
-    background: #050609ba;
+    background: #101419f5;
     backdrop-filter: blur(12px);
   }
 
@@ -32,9 +32,9 @@
     overscroll-behavior: contain;
 
     aspect-ratio: 9 / 16;
-    width: min(26rem, 96vw, 53dvh);
+    width: min(30rem, calc(100vw - 4.75rem), 55dvh);
     border: 1px solid #ffffff24;
-    border-radius: 1.5rem;
+    border-radius: 0.5rem;
 
     color: white;
 
@@ -45,6 +45,8 @@
   &:not(.mini) .ReelPanel {
     top: auto !important;
     left: auto !important;
+    overflow: visible;
+    margin-inline-end: 3.75rem;
   }
 
   video {
@@ -53,6 +55,7 @@
 
     width: 100%;
     height: 100%;
+    border-radius: inherit;
 
     object-fit: contain;
     background: black;
@@ -136,16 +139,117 @@
   }
 
   .ReelRail {
+    scrollbar-width: none;
+
     position: absolute;
     z-index: 1;
-    top: 45%;
-    right: 0.75rem;
-    transform: translateY(-50%);
+    right: -3.75rem;
+    bottom: 1.25rem;
 
-    display: grid;
-    gap: 0.5rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.375rem, 1.8dvh, 1.25rem);
+    align-items: center;
+
+    width: 3.25rem;
+    max-height: 92%;
+    button {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0;
+      border: 0;
+
+      background: transparent;
+      backdrop-filter: none;
+      &:enabled:hover, &:focus-visible {
+        color: white;
+        background: #ffffff20;
+      }
+    }
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    .reel-more path { stroke-width: 3.5; }
+    .reel-next path { stroke-width: 4; }
+    .ReelAuto {
+      width: 3.125rem;
+      height: 1.25rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+    }
   }
+  .ReelMetric {
+    display: grid;
+    justify-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    &.liked svg {
+      color: #ff536b;
+      fill: currentColor;
+    }
+    &.saved svg { fill: currentColor; }
+    &.active .ReelAuto { color: var(--reel-accent); }
+  }
+  .ReelPlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    button {
+      width: 4.5rem;
+      height: 4.5rem;
+      border: 0;
+      background: #091320aa;
+    }
+    svg {
+      width: 1.625rem;
+      height: 1.625rem;
+      fill: currentColor;
+    }
+  }
+  .ReelMenu {
+    position: absolute;
+    z-index: 4;
+    right: 0.625rem;
+    bottom: 1rem;
 
+    overflow: auto;
+    display: grid;
+
+    max-height: 60%;
+    padding: 0.375rem;
+    border-radius: 1rem;
+
+    background: #191d24f5;
+    box-shadow: 0 6px 30px #0006;
+    small {
+      padding: 0.5rem;
+      color: #bbb;
+    }
+    button {
+      width: auto;
+      height: auto;
+      padding: 0.625rem;
+      border: none;
+      border-radius: 0.625rem;
+
+      font-size: 0.875rem;
+    }
+  }
+  .ReelTransport {
+    button {
+      width: 2rem;
+      height: 2rem;
+      border: 0;
+    }
+    svg { width: 1.125rem; }
+    input { height: 0.25rem; }
+  }
+  &:not(.mini) .ReelNotice { left: 50%; }
+  &:not(.mini) header { border-radius: 0.5rem 0.5rem 0 0; }
+  &:not(.mini) footer { border-radius: 0 0 0.5rem 0.5rem; }
   .ReelNotice {
     position: absolute;
     z-index: 2;
@@ -195,7 +299,31 @@
       height: 2rem;
     }
     svg { width: 1rem; }
-    .ReelRail { right: 0.375rem; }
+    .ReelRail {
+      top: 50%;
+      right: 0.125rem;
+      bottom: auto;
+      transform: translateY(-50%);
+
+      gap: 0;
+
+      width: 2.25rem;
+      button {
+        width: 2rem;
+        height: 2rem;
+        background: #0006;
+      }
+      .ReelAuto, .reel-repeat, .reel-share, .reel-save, span { display: none; }
+      svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+    }
+    .ReelMenu { right: 2.25rem; }
+    .ReelPlay button {
+      width: 3rem;
+      height: 3rem;
+    }
     p {
       -webkit-line-clamp: 1;
       margin-bottom: 0.25rem;
@@ -207,20 +335,9 @@
       font-size: 0.75rem;
     }
   }
-}
 
-.ReelSocial {
-  display: grid;
-  gap: inherit;
-}
-.ReelSocial.liked button:first-child svg {
-  color: #ff536b;
-  fill: currentColor;
-}
-.KiwiReelBody .ReelPrivacy {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  cursor: pointer;
-  accent-color: var(--color-primary);
+  @media (max-height: 490px) {
+    .ReelRail { gap: 0; }
+    .ReelRail button:not(.ReelAuto) { height: 1.875rem; }
+  }
 }

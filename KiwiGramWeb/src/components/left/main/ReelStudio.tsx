@@ -139,6 +139,7 @@ function ReelStudio({ mode, onClose }: OwnProps) {
       setCover(undefined);
       setCaption('');
       setTags('');
+      setAnonymous(false);
       const receipt = await response.json().catch(() => undefined);
       setStatus(receipt?.id ? 'Reel published. ID #' + receipt.id : 'Reel published.');
     } catch {
@@ -244,19 +245,24 @@ function ReelStudio({ mode, onClose }: OwnProps) {
           maxLength={220}
           onInput={(event) => setTags(event.currentTarget.value)}
         />
-        <label className="ReelPrivacy">
-          <input
-            type="checkbox"
-            checked={anonymous}
-            disabled={isBusy}
-            onChange={(event) => setAnonymous(event.currentTarget.checked)}
-          />
-          Post anonymously
-        </label>
+        <button
+          className="ReelPrivacy"
+          type="button"
+          role="switch"
+          aria-label="Anonymous"
+          aria-checked={anonymous}
+          disabled={isBusy}
+          onClick={() => setAnonymous(!anonymous)}
+        >
+          <span>
+            <strong>Anonymous</strong>
+            <small>{anonymous ? 'Your name is hidden' : 'Your Telegram name is public'}</small>
+          </span>
+          <b>{anonymous ? 'ON' : 'OFF'}</b>
+          <span className="ReelSwitch" aria-hidden="true" />
+        </button>
         <small className="ReelNote">
-          {anonymous ? 'Your name is hidden on this public reel.' : 'Your Telegram name appears on this public reel.'}
-          {' '}
-          Moderators see your ID. Comments use your profile.
+          Reels are public. Moderators see your ID. Comments use your profile.
         </small>
         <button
           type="button"
