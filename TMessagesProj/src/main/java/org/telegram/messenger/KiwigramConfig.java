@@ -54,6 +54,7 @@ public class KiwigramConfig {
             onlineGhost[i] = true;
             typingGhost[i] = true;
             recordingGhost[i] = true;
+            viewOnceGhost[i] = true;
             vcInvisibleListener[i] = true;
             vcAutoMute[i] = true;
             vcReceiveAudio[i] = true;
@@ -105,7 +106,7 @@ public class KiwigramConfig {
                 typingGhost[i] = prefs.getBoolean(prefix + "typingGhost", i == 0 ? legacyTyping : true);
                 recordingGhost[i] = prefs.getBoolean(prefix + "recordingGhost", true);
                 storyGhost[i] = prefs.getBoolean(prefix + "storyGhost", i == 0 ? legacyStories : false);
-                viewOnceGhost[i] = prefs.getBoolean(prefix + "viewOnceGhost", false);
+                viewOnceGhost[i] = prefs.getBoolean(prefix + "viewOnceGhost", true);
 
                 vcInvisibleListener[i] = prefs.getBoolean(prefix + "vcInvisibleListener", true);
                 vcAutoMute[i] = prefs.getBoolean(prefix + "vcAutoMute", true);
@@ -257,7 +258,11 @@ public class KiwigramConfig {
             try {
                 if (UserConfig.getInstance(acc).isClientActivated()) {
                     Utilities.stageQueue.postRunnable(() -> {
-                        MessagesController.getInstance(acc).updateTimerProc();
+                        if (enabled) {
+                            MessagesController.getInstance(acc).forceOfflineStatusNow();
+                        } else {
+                            MessagesController.getInstance(acc).updateTimerProc();
+                        }
                     });
                     NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
                 }
@@ -301,7 +306,9 @@ public class KiwigramConfig {
             typingGhost[acc] = enabled;
             recordingGhost[acc] = enabled;
             storyGhost[acc] = enabled;
-            viewOnceGhost[acc] = enabled;
+            if (enabled) {
+                viewOnceGhost[acc] = true;
+            }
         }
         saveConfig();
         logGhostState(acc);
@@ -310,10 +317,12 @@ public class KiwigramConfig {
                 if (UserConfig.getInstance(acc).isClientActivated()) {
                     if (enabled) {
                         enforceLastSeenNobody(acc);
+                        MessagesController.getInstance(acc).forceOfflineStatusNow();
+                    } else {
+                        Utilities.stageQueue.postRunnable(() -> {
+                            MessagesController.getInstance(acc).updateTimerProc();
+                        });
                     }
-                    Utilities.stageQueue.postRunnable(() -> {
-                        MessagesController.getInstance(acc).updateTimerProc();
-                    });
                     NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
                 }
             } catch (Throwable ignore) {
@@ -414,7 +423,11 @@ public class KiwigramConfig {
             try {
                 if (UserConfig.getInstance(acc).isClientActivated()) {
                     Utilities.stageQueue.postRunnable(() -> {
-                        MessagesController.getInstance(acc).updateTimerProc();
+                        if (enabled) {
+                            MessagesController.getInstance(acc).forceOfflineStatusNow();
+                        } else {
+                            MessagesController.getInstance(acc).updateTimerProc();
+                        }
                     });
                     NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
                 }
@@ -553,7 +566,7 @@ public class KiwigramConfig {
         checkConfigLoaded();
         int acc = sanitizeAccount(account);
         synchronized (sync) {
-            return ghostModeUltra[acc] || (ghostMode[acc] && viewOnceGhost[acc]);
+            return ghostModeUltra[acc] || viewOnceGhost[acc];
         }
     }
 

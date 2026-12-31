@@ -523,10 +523,20 @@ public class ConnectionsManager extends BaseController {
                 || object instanceof TLRPC.TL_messages_sendMultiMedia
                 || object instanceof TLRPC.TL_messages_forwardMessages
                 || object instanceof TLRPC.TL_messages_sendReaction
+                || object instanceof TLRPC.TL_messages_editMessage
+                || object instanceof TLRPC.TL_messages_sendInlineBotResult
+                || object instanceof TLRPC.TL_messages_sendVote
+                || object instanceof TLRPC.TL_messages_sendScreenshotNotification
                 || object instanceof TLRPC.TL_messages_sendEncrypted
                 || object instanceof TLRPC.TL_messages_sendEncryptedFile
                 || object instanceof TLRPC.TL_messages_sendEncryptedMultiMedia;
     }
+
+    private final Runnable delayedForceOfflineRunnable = () -> {
+        if (org.telegram.messenger.KiwigramConfig.isOnlineGhost(currentAccount) && getUserConfig().isClientActivated()) {
+            AccountInstance.getInstance(currentAccount).getMessagesController().forceOfflineStatusNow();
+        }
+    };
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
         final boolean shouldForceOfflineAfterSend = isActivityTriggeringRequest(object);
@@ -625,9 +635,9 @@ public class ConnectionsManager extends BaseController {
                             finalResponse.freeResources();
                         }
                         if (shouldForceOfflineAfterSend && finalError == null && org.telegram.messenger.KiwigramConfig.isOnlineGhost(currentAccount)) {
-                            org.telegram.tgnet.tl.TL_account.updateStatus offlineReq = new org.telegram.tgnet.tl.TL_account.updateStatus();
-                            offlineReq.offline = true;
-                            sendRequest(offlineReq, null);
+                            AccountInstance.getInstance(currentAccount).getMessagesController().forceOfflineStatusNow();
+                            Utilities.stageQueue.cancelRunnable(delayedForceOfflineRunnable);
+                            Utilities.stageQueue.postRunnable(delayedForceOfflineRunnable, 1000);
                         }
                     });
                 } catch (Exception e) {

@@ -10546,6 +10546,34 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    public void forceOfflineStatusNow() {
+        if (!getUserConfig().isClientActivated() || !KiwigramConfig.isOnlineGhost(currentAccount)) {
+            return;
+        }
+        Utilities.stageQueue.postRunnable(() -> {
+            if (!getUserConfig().isClientActivated() || !KiwigramConfig.isOnlineGhost(currentAccount)) {
+                return;
+            }
+            if (statusRequest != 0) {
+                getConnectionsManager().cancelRequest(statusRequest, true);
+                statusRequest = 0;
+            }
+            statusSettingState = 2;
+            offlineSent = false;
+            TL_account.updateStatus req = new TL_account.updateStatus();
+            req.offline = true;
+            FileLog.d("[KiwigramGhost] Online Ghost: forcing immediate offline status for account " + currentAccount);
+            statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+                if (error == null) {
+                    offlineSent = true;
+                } else {
+                    statusSettingState = 0;
+                }
+                statusRequest = 0;
+            }, ConnectionsManager.RequestFlagFailOnServerErrors);
+        });
+    }
+
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 

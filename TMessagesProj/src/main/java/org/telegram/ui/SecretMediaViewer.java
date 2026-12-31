@@ -68,6 +68,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.media3.common.C;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -77,6 +78,7 @@ import org.telegram.messenger.Emoji;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -863,13 +865,18 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         actionBar.setItemsBackgroundColor(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR, false);
         actionBar.setItemsColor(Color.WHITE, false);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitleRightMargin(dp(70));
+        actionBar.setTitleRightMargin(dp(116));
+        org.telegram.ui.ActionBar.ActionBarMenu secretMenu = actionBar.createMenu();
+        org.telegram.ui.ActionBar.ActionBarMenuItem saveItem = secretMenu.addItem(1, R.drawable.msg_download);
+        saveItem.setContentDescription(LocaleController.getString(R.string.SaveToDownloads));
         containerView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
                     closePhoto(true, false);
+                } else if (id == 1) {
+                    saveCurrentMediaToDownloads();
                 }
             }
         });
@@ -880,7 +887,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         containerView.addView(secretHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 80, Gravity.TOP | Gravity.RIGHT, 0, 48, 0, 0));
 
         secretDeleteTimer = new SecretDeleteTimer(activity);
-        containerView.addView(secretDeleteTimer, LayoutHelper.createFrame(119, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 0, 0));
+        containerView.addView(secretDeleteTimer, LayoutHelper.createFrame(119, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 44, 0));
 
         final VideoPlayerSeekBar.SeekBarDelegate seekBarDelegate = new VideoPlayerSeekBar.SeekBarDelegate() {
             @Override
@@ -1971,6 +1978,68 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
 
     public MessageObject getCurrentMessageObject() {
         return currentMessageObject;
+    }
+
+    private void saveCurrentMediaToDownloads() {
+        if (currentMessageObject == null || parentActivity == null) {
+            return;
+        }
+        File file = null;
+        String fileName = null;
+        String mimeType = "application/octet-stream";
+        if (!TextUtils.isEmpty(currentMessageObject.messageOwner.attachPath)) {
+            File attached = new File(currentMessageObject.messageOwner.attachPath);
+            if (attached.exists() && attached.length() > 0) {
+                file = attached;
+            }
+        }
+        TLRPC.Document document = currentMessageObject.getDocument();
+        if (document != null) {
+            if (!TextUtils.isEmpty(document.mime_type)) {
+                mimeType = document.mime_type;
+            }
+            fileName = FileLoader.getDocumentFileName(document);
+            if (file == null) {
+                File docPath = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
+                if (docPath != null && docPath.exists() && docPath.length() > 0) {
+                    file = docPath;
+                } else {
+                    File attachPath = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true);
+                    if (attachPath != null && attachPath.exists() && attachPath.length() > 0) {
+                        file = attachPath;
+                    }
+                }
+            }
+            if (TextUtils.isEmpty(fileName)) {
+                fileName = "kiwigram_viewonce_" + currentMessageObject.getId() + (MessageObject.isGifDocument(document) ? ".gif" : ".mp4");
+            }
+        } else {
+            mimeType = "image/jpeg";
+            fileName = "kiwigram_viewonce_" + currentMessageObject.getId() + ".jpg";
+            if (file == null) {
+                File msgPath = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
+                if (msgPath != null && msgPath.exists() && msgPath.length() > 0) {
+                    file = msgPath;
+                } else {
+                    TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(currentMessageObject.photoThumbs, AndroidUtilities.getPhotoSize());
+                    if (sizeFull != null) {
+                        File photoPath = FileLoader.getInstance(currentAccount).getPathToAttach(sizeFull, null, true);
+                        if (photoPath != null && photoPath.exists() && photoPath.length() > 0) {
+                            file = photoPath;
+                        }
+                    }
+                }
+            }
+        }
+        if (file == null || !file.exists()) {
+            Toast.makeText(parentActivity, "File not downloaded yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        MediaController.saveFile(file.getAbsolutePath(), parentActivity, 2, fileName, mimeType, uri -> AndroidUtilities.runOnUIThread(() -> {
+            if (parentActivity != null) {
+                Toast.makeText(parentActivity, uri != null ? "Saved to Downloads" : LocaleController.getString(R.string.ErrorOccurred), Toast.LENGTH_SHORT).show();
+            }
+        }));
     }
 
     public boolean closePhoto(boolean animated, boolean byDelete) {
