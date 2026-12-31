@@ -737,6 +737,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private boolean hasMusic;
     private boolean hasBalance;
 
+    private int studioRow = -1;
     private int sharedMediaRow;
 
     private int unblockRow;
@@ -4393,6 +4394,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
+            if (studioRow >= 0 && position == studioRow && myProfile && userId == getUserConfig().getClientUserId()) {
+                showDialog(new CreatorStudioDialog(getParentActivity()));
+                return;
+            }
             if (position == affiliateRow) {
                 TLRPC.User user = getMessagesController().getUser(userId);
                 if (userInfo != null && userInfo.starref_program != null) {
@@ -11000,6 +11005,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         blockedUsersRow = -1;
         membersSectionRow = -1;
         channelBalanceSectionRow = -1;
+        studioRow = -1;
         sharedMediaRow = -1;
         notificationsSimpleRow = -1;
         settingsRow = -1;
@@ -11275,6 +11281,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 if (hasMedia || (user != null && !user.bot && !user.deleted && !DialogObject.isEncryptedDialog(getDialogId())) || (user != null && user.bot && user.bot_can_edit && user.bot_has_main_app) || userInfo != null && userInfo.common_chats_count != 0 || myProfile) {
+                    if (myProfile && userId == getUserConfig().getClientUserId()) {
+                        studioRow = rowCount++;
+                    }
                     sharedMediaRow = rowCount++;
                 } else if (lastSectionRow == -1 && needSendMessage) {
                     sendMessageRow = rowCount++;
@@ -13414,6 +13423,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
+                VIEW_TYPE_CREATOR_STUDIO = 34,
                 VIEW_TYPE_LINKED_COMMUNITY = 33
                         ;
 
@@ -13427,6 +13437,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view;
             switch (viewType) {
+                case VIEW_TYPE_CREATOR_STUDIO:
+                    view = CreatorStudioDialog.card(mContext);
+                    break;
                 case VIEW_TYPE_HEADER: {
                     view = new HeaderCell(mContext, 18, resourcesProvider);
                     break;
@@ -14580,6 +14593,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
+            if (holder.getItemViewType() == VIEW_TYPE_CREATOR_STUDIO) return true;
             if (notificationRow != -1) {
                 int position = holder.getAdapterPosition();
                 return position == notificationRow || position == numberRow || position == privacyRow ||
@@ -14615,6 +14629,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
+            if (studioRow >= 0 && position == studioRow) return VIEW_TYPE_CREATOR_STUDIO;
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
@@ -15965,6 +15980,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, blockedUsersRow, sparseIntArray);
             put(++pointer, membersSectionRow, sparseIntArray);
             put(++pointer, channelBalanceSectionRow, sparseIntArray);
+            put(++pointer, studioRow, sparseIntArray);
             put(++pointer, sharedMediaRow, sparseIntArray);
             put(++pointer, unblockRow, sparseIntArray);
             put(++pointer, addToGroupButtonRow, sparseIntArray);
