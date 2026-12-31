@@ -13411,15 +13411,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         io.addChecked(KiwigramConfig.previewBeforeOpening(currentAccount), R.drawable.msg_stories_stealth2,
                 LocaleController.getString(R.string.KiwiPreviewFirst), () ->
                         KiwigramConfig.setPreviewBeforeOpening(currentAccount, !KiwigramConfig.previewBeforeOpening(currentAccount)));
-        io.addChecked(KiwigramConfig.isGhostMode(currentAccount), R.drawable.msg_stories_stealth2, LocaleController.getString(R.string.GhostMode), () -> {
-            KiwigramConfig.toggleGhostMode(currentAccount);
-            if (activity != null) {
-                BulletinFactory.of(this).createSimpleBulletin(
-                    activity.getResources().getDrawable(R.drawable.msg_stories_stealth2),
-                    LocaleController.getString(KiwigramConfig.isGhostMode(currentAccount) ? R.string.GhostModeEnabled : R.string.GhostModeDisabled)
-                ).show();
-            }
-        });
         io.addChecked(KiwigramConfig.isGhostModeUltra(currentAccount), R.drawable.msg_stories_stealth2, LocaleController.getString(R.string.GhostModeUltra), () -> {
             KiwigramConfig.toggleGhostModeUltra(currentAccount);
             if (activity != null) {
@@ -13428,9 +13419,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     LocaleController.getString(KiwigramConfig.isGhostModeUltra(currentAccount) ? R.string.GhostModeUltraEnabled : R.string.GhostModeUltraDisabled)
                 ).show();
             }
-        });
-        io.add(R.drawable.msg_voicechat, LocaleController.getString(R.string.VcGhost), () -> {
-            presentFragment(new VcGhostActivity());
         });
         io.addChecked(KiwigramConfig.isGodMode(currentAccount), R.drawable.outline_shield_plain_24, LocaleController.getString(R.string.GodMode), () -> {
             KiwigramConfig.toggleGodMode(currentAccount);

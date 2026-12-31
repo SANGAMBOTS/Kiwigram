@@ -295,15 +295,13 @@ public class KiwigramConfig {
         int acc = sanitizeAccount(account);
         synchronized (sync) {
             ghostModeUltra[acc] = enabled;
-            if (enabled) {
-                ghostMode[acc] = true;
-                seenGhost[acc] = true;
-                onlineGhost[acc] = true;
-                typingGhost[acc] = true;
-                recordingGhost[acc] = true;
-                storyGhost[acc] = true;
-                viewOnceGhost[acc] = true;
-            }
+            ghostMode[acc] = enabled;
+            seenGhost[acc] = enabled;
+            onlineGhost[acc] = enabled;
+            typingGhost[acc] = enabled;
+            recordingGhost[acc] = enabled;
+            storyGhost[acc] = enabled;
+            viewOnceGhost[acc] = enabled;
         }
         saveConfig();
         logGhostState(acc);

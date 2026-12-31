@@ -201,19 +201,16 @@ jobs:
           ./gradlew :TMessagesProj:compileDebugSources --console=plain --stacktrace
           ./gradlew :TMessagesProj_App:assembleAfatDebug --console=plain --stacktrace
 
-      - name: Locate Debug APK
-        id: find_apk
+      - name: Prepare kiwigram.apk
         run: |
           mkdir -p build_output
-          find . -name "*.apk" -type f -exec cp {} build_output/ \;
-          echo "Found APKs:"
-          ls -lah build_output/
+          cp TMessagesProj_App/build/outputs/apk/afat/debug/kiwigram.apk build_output/kiwigram.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kiwigram-debug-apk
-          path: build_output/*.apk
+          name: kiwigram
+          path: build_output/kiwigram.apk
           if-no-files-found: error
           retention-days: 14
 

@@ -112,13 +112,15 @@ public class KiwigramConfigTest {
         Assert.assertTrue("Story Ghost should be forced ON", KiwigramConfig.isStoryGhost(account));
         Assert.assertFalse("Other account should remain unaffected", KiwigramConfig.isGhostModeUltra(otherAccount));
 
-        // Turning off Ultra restores modular control
+        // Turning off Ultra disables master Ghost Mode and all sub-toggles together
         KiwigramConfig.setGhostModeUltra(account, false);
         Assert.assertFalse("Ghost Mode Ultra should be OFF", KiwigramConfig.isGhostModeUltra(account));
-        Assert.assertTrue("Master Ghost Mode remains enabled", KiwigramConfig.isGhostMode(account));
-        Assert.assertTrue("View Once Ghost remains enabled via raw switch", KiwigramConfig.isViewOnceGhost(account));
-
-        KiwigramConfig.setViewOnceGhost(account, false);
-        Assert.assertFalse("View Once Ghost can be toggled off when Ultra is OFF", KiwigramConfig.isViewOnceGhost(account));
+        Assert.assertFalse("Master Ghost Mode should be OFF when Ultra is turned off", KiwigramConfig.isGhostMode(account));
+        Assert.assertFalse("View Once Ghost should be OFF when Ultra is turned off", KiwigramConfig.isViewOnceGhost(account));
+        Assert.assertFalse("Online Ghost should be OFF when Ultra is turned off", KiwigramConfig.isOnlineGhost(account));
+        Assert.assertFalse("Seen Ghost should be OFF when Ultra is turned off", KiwigramConfig.isSeenGhost(account));
+        Assert.assertFalse("Typing Ghost should be OFF when Ultra is turned off", KiwigramConfig.isTypingGhost(account));
+        Assert.assertFalse("Recording Ghost should be OFF when Ultra is turned off", KiwigramConfig.isRecordingGhost(account));
+        Assert.assertFalse("Story Ghost should be OFF when Ultra is turned off", KiwigramConfig.isStoryGhost(account));
     }
 }
