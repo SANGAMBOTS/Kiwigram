@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.app.Activity;
+import org.telegram.messenger.R;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.SendMessagesHelper;
@@ -120,19 +121,24 @@ public final class KiwiReelPlayer extends Dialog {
             }
         });
         page.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout tools = new LinearLayout(activity);
-        page.addView(tools,-1,dp(44));
-        TextView like = control("\u2661","Toggle heart reaction");
-        TextView comments = control("\u270E","Comments");
-        TextView save = control("\u2606","Save to Saved Messages");
-        TextView auto = control("Auto","Auto advance");
-        auto.setTextSize(13);
-        for (TextView item : new TextView[]{like,comments,save,auto}) tools.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+        actionBar = new LinearLayout(activity);
+        actionBar.setBackground(glass(0xff242634, 0xff101119, 18));
+        page.addView(actionBar, -1, dp(74));
+        TextView like = actions[0] = control("Like", "Like or unlike this reel");
+        TextView comments = actions[1] = control("Comments", "Write or view comments");
+        TextView save = actions[2] = control("Save", "Save to Saved Messages");
+        TextView auto = actions[3] = control("Auto-next", "Auto-next");
+        for (TextView item : actions) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            lp.setMargins(dp(1), 0, dp(1), 0);
+            actionBar.addView(item, lp);
+        }
+        styleActions();
         like.setOnClickListener(v -> social(true));
         comments.setOnClickListener(v -> social(false));
         auto.setOnClickListener(v -> {
             auto.setSelected(!auto.isSelected());
-            auto.setTextColor(auto.isSelected()?0xfff2cc92:Color.WHITE);
+            styleActions();
             browser.evaluateJavascript("v.loop="+(!auto.isSelected())+";v.onended=()=>{if(!v.loop)go(1)}",null);
         });
         save.setOnClickListener(v -> browser.evaluateJavascript("index>=0?list[index].id:null",value -> {
@@ -188,9 +194,7 @@ public final class KiwiReelPlayer extends Dialog {
                     }
                     TLRPC.Chat chat = mc.getChat(-id);
                     if (heart) react(chat,post,key);
-                    else new android.app.AlertDialog.Builder(getContext())
-                            .setItems(new String[]{"Write comment","See comments"},(d,which) -> discussion(chat,post,key,which==0))
-                            .show();
+                    else showCommentOptions(chat, post, key);
                 });
             } catch (Exception e) { pending=false; notice("Wait for the reel to load"); }
         });
@@ -241,6 +245,10 @@ public final class KiwiReelPlayer extends Dialog {
                     if (!active()) return;
                     if (err!=null) {notice("Reaction unavailable");return;}
                     if (added) signal(key,"like");
+                    if (added) {
+                        actions[0].animate().scaleX(1.08f).scaleY(1.08f).setDuration(100)
+                            .withEndAction(() -> actions[0].animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();
+                    }
                     notice(added ? "Liked" : "Like removed");
                 });
             });
@@ -297,6 +305,86 @@ public final class KiwiReelPlayer extends Dialog {
         if (destroy) p.dismiss();
         else p.browser.evaluateJavascript("document.querySelector('video')?.pause()",null);
     }
+    private final TextView[] actions = new TextView[4];
+    private LinearLayout actionBar;
+    private static final String[] ACTION_NAMES = {"Like", "Comments", "Save", "Auto-next"};
+    private static final String[] SHORT_NAMES = {"Like", "Reply", "Save", "Auto"};
+    private static final int[] ICONS = {R.drawable.media_like, R.drawable.msg_discussion, R.drawable.msg_saved, R.drawable.ic_play};
+
+    private android.graphics.drawable.GradientDrawable glass(int start, int end, int radius) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{start, end});
+        bg.setCornerRadius(dp(radius));
+        bg.setStroke(dp(1), 0x36ffffff);
+        return bg;
+    }
+
+    private void styleActions() {
+        int pad = dp(mini ? 2 : 6);
+        actionBar.setPadding(pad, dp(4), pad, dp(4));
+        actionBar.getLayoutParams().height = dp(mini ? 60 : 74);
+        actionBar.requestLayout();
+        for (int i = 0; i < actions.length; i++) {
+            TextView item = actions[i];
+            boolean on = i == 3 && item.isSelected();
+            String label = (mini ? SHORT_NAMES : ACTION_NAMES)[i];
+            if (on) label = mini ? "Auto ✓" : "Auto on";
+            item.setText(label);
+            item.setSingleLine(true);
+            item.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            item.setTextSize(mini ? 10 : 12);
+            item.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            item.setIncludeFontPadding(false);
+            item.setPadding(0, dp(mini ? 6 : 9), 0, 0);
+            item.setCompoundDrawablePadding(dp(mini ? 3 : 5));
+            int tint = on ? 0xffffd292 : 0xfff5f5fa;
+            item.setTextColor(tint);
+            android.graphics.drawable.Drawable icon = getContext().getDrawable(ICONS[i]).mutate();
+            int edge = dp(mini ? 19 : 23);
+            icon.setBounds(0, 0, edge, edge);
+            icon.setTint(tint);
+            item.setCompoundDrawables(null, icon, null, null);
+            item.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x44ffffff),
+                    glass(on ? 0x65d59645 : 0x22ffffff, on ? 0x352c1707 : 0x05ffffff, mini ? 14 : 19), null));
+        }
+        actions[3].setContentDescription(actions[3].isSelected() ? "Auto-next on. Tap to turn off" : "Auto-next off. Tap to turn on");
+    }
+
+    private void showCommentOptions(TLRPC.Chat chat, int post, String key) {
+        Dialog sheet = new Dialog(getContext());
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout body = new LinearLayout(getContext());
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(14), dp(14), dp(14), dp(18));
+        body.setBackground(glass(0xfa263142, 0xfc10121b, 24));
+        body.addView(control("Comments", "Comments"), -1, dp(40));
+        String[] names = {"Write a comment", "View comments", "Cancel"};
+        for (int i = 0; i < names.length; i++) {
+            int action = i;
+            TextView option = control(names[i], names[i]);
+            option.setTextSize(15);
+            option.setTextColor(i == 0 ? 0xffffd292 : Color.WHITE);
+            option.setBackground(glass(0x21ffffff, 0x08ffffff, 16));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
+            lp.topMargin = dp(8);
+            body.addView(option, lp);
+            option.setOnClickListener(v -> {
+                sheet.dismiss();
+                if (action < 2 && active()) discussion(chat, post, key, action == 0);
+            });
+        }
+        sheet.setContentView(body);
+        Window window = sheet.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        window.setGravity(Gravity.BOTTOM);
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.y = dp(12);
+        window.setAttributes(params);
+        sheet.show();
+        window.setLayout(Math.min(dp(420), getContext().getResources().getDisplayMetrics().widthPixels - dp(24)), -2);
+    }
+
     private TextView control(String text,String label) {
         TextView view = new TextView(getContext());
         view.setText(text);
@@ -309,6 +397,7 @@ public final class KiwiReelPlayer extends Dialog {
 
     private void size(boolean small) {
         mini = small;
+        styleActions();
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(Color.BLACK);
         surface.setCornerRadius(small ? dp(16) : 0);
