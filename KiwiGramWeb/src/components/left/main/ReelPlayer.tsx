@@ -114,10 +114,9 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
     reportedRef.current = false;
   }
 
-  async function share() {
+  function share() {
     if (!reel) return;
-    const config = await fetch(api + '/auth').then((res) => res.json()).catch(() => undefined);
-    const link = 'https://t.me/REELS_Rbot?' + (config?.main ? 'startapp' : 'start') + '=r_' + reel.id;
+    const link = 'https://reels.kiwiapi.net/player?reel=' + reel.id;
     setMini(true);
     prepareReelShare(link, reel.id, viewer);
     getActions().openChatWithDraft({ text: { text: link } });
@@ -246,7 +245,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
   useEffect(() => {
     const player = videoRef.current;
     if (!player || !reel) return undefined;
-    const url = api + '?video=' + reel.id;
+    const url = 'https://reels.kiwiapi.net/media?video=' + reel.id;
     const controller = new AbortController();
     let blobUrl: string | undefined;
     let recovering = false;
@@ -293,7 +292,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
       player.load();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [api, reel, retry]);
+  }, [reel, retry]);
 
   const toggle = useLastCallback(() => {
     const player = videoRef.current;

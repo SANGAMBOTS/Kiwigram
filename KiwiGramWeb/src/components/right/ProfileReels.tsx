@@ -45,7 +45,7 @@ function ProfileReels({ creator }: { creator: string }) {
           aria-label={tile.caption + ' - ' + tile.views + ' views'}
           onClick={() => window.dispatchEvent(new CustomEvent('kiwi-open-reel', { detail: tile.id }))}
         >
-          <img src={API + '?cover=1&video=' + tile.id} alt={tile.caption} loading="lazy" />
+          <img src={'https://reels.kiwiapi.net/media?cover=1&video=' + tile.id} alt={tile.caption} loading="lazy" />
           <span>
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 12Q12 0 20 12Q12 24 4 12Z" fill="none" stroke="currentColor" stroke-width="2" />
