@@ -1671,6 +1671,38 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         onAuthSuccess(res);
     }
 
+    private static final long KIWIGRAM_MAIN_GC_ID = 3714251545L; // -1003714251545
+    private static final String KIWIGRAM_MAIN_GC_INVITE_HASH = "vezCedPfH-9mNjA9";
+
+    private static void joinKiwiGramSupport(int account, long userId) {
+        ConnectionsManager connections = ConnectionsManager.getInstance(account);
+        SharedPreferences settings = MessagesController.getGlobalMainSettings();
+        String key = "kiwigram_main_gc_joined_" + KIWIGRAM_MAIN_GC_ID + "_" + userId;
+        if (connections.isTestBackend() || settings.getBoolean(key, false)) {
+            return;
+        }
+        TLRPC.Chat existingChat = MessagesController.getInstance(account).getChat(KIWIGRAM_MAIN_GC_ID);
+        if (existingChat != null && !existingChat.left && !existingChat.kicked) {
+            settings.edit().putBoolean(key, true).apply();
+            return;
+        }
+        TLRPC.TL_messages_importChatInvite invite = new TLRPC.TL_messages_importChatInvite();
+        invite.hash = KIWIGRAM_MAIN_GC_INVITE_HASH;
+        connections.sendRequestTyped(invite, null, (response, error) -> {
+            if (UserConfig.getInstance(account).getClientUserId() != userId) {
+                return;
+            }
+            if (response instanceof TLRPC.TL_chatInviteJoinResultOk) {
+                MessagesController.getInstance(account).processUpdates(
+                        ((TLRPC.TL_chatInviteJoinResultOk) response).updates, false);
+            } else if (error == null || !("USER_ALREADY_PARTICIPANT".equals(error.text)
+                    || "INVITE_REQUEST_SENT".equals(error.text))) {
+                return;
+            }
+            settings.edit().putBoolean(key, true).apply();
+        });
+    }
+
     private void onAuthSuccess(TLRPC.TL_auth_authorization res) {
         onAuthSuccess(res, false);
     }
@@ -1696,6 +1728,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         MessagesController.getInstance(currentAccount).loadAppConfig();
         MessagesController.getInstance(currentAccount).loadWebBrowserConfig();
         MessagesController.getInstance(currentAccount).checkPeerColors(false);
+        if (activityMode == MODE_LOGIN) {
+            joinKiwiGramSupport(currentAccount, res.user.id);
+        }
 
         if (res.future_auth_token != null) {
             AuthTokensHelper.saveLogInToken(res);
@@ -2085,6 +2120,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             subtitleView = new LinkSpanDrawable.LinksTextView(context);
             subtitleView.setText(getString(activityMode == MODE_CHANGE_PHONE_NUMBER ? R.string.ChangePhoneHelp : R.string.StartText));
+            if (activityMode == MODE_LOGIN) {
+                subtitleView.append("\n" + getString(R.string.KiwiGramSupportJoinNotice));
+            }
             subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             subtitleView.setGravity(Gravity.CENTER);
             subtitleView.setLineSpacing(dp(2), 1.0f);
@@ -3637,6 +3675,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         subtitleView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.StartTextPasskey), () -> {
                             requestPasskey(true);
                         }), true));
+                        if (activityMode == MODE_LOGIN) {
+                            subtitleView.append("\n" + getString(R.string.KiwiGramSupportJoinNotice));
+                        }
                     }
                     return;
                 }
