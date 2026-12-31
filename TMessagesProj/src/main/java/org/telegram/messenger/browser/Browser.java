@@ -366,6 +366,7 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        if (org.telegram.ui.KiwiReelPlayer.handle(context, uri)) return;
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);
         }
