@@ -25,6 +25,7 @@ public final class KiwiReelPlayer extends Dialog {
     private final WebView browser;
     private final TextView resize;
     private boolean mini;
+    private final LinearLayout page;
     private float startX, startY;
     private int x, y;
 
@@ -65,7 +66,8 @@ public final class KiwiReelPlayer extends Dialog {
         setCanceledOnTouchOutside(false);
         Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        LinearLayout page = new LinearLayout(activity);
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(Color.BLACK);
         LinearLayout bar = new LinearLayout(activity);
@@ -307,6 +309,11 @@ public final class KiwiReelPlayer extends Dialog {
 
     private void size(boolean small) {
         mini = small;
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(Color.BLACK);
+        surface.setCornerRadius(small ? dp(16) : 0);
+        page.setBackground(surface);
+        page.setClipToOutline(small);
         Window window = getWindow();
         View root = getOwnerActivity().getWindow().getDecorView();
         WindowManager.LayoutParams lp = window.getAttributes();

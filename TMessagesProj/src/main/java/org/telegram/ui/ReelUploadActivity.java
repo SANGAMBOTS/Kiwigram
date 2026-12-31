@@ -226,7 +226,12 @@ public class ReelUploadActivity extends BaseFragment {
                         if(ms<=0)throw new IOException();
                         {
                             long at=Math.min(us,Math.max(0L,ms*1000L-40000));
-                            bmp=r.getFrameAtTime(at,MediaMetadataRetriever.OPTION_CLOSEST);
+                            try {
+                                bmp=r.getFrameAtTime(at,MediaMetadataRetriever.OPTION_CLOSEST);
+                            } catch (RuntimeException ignored) {}
+                            if (bmp == null && us == 0 && android.os.Build.VERSION.SDK_INT >= 29) {
+                                bmp = cr.loadThumbnail(uri, new android.util.Size(720, 1280), null);
+                            }
                         }
                     }finally{r.release();}
                 }
@@ -236,6 +241,25 @@ public class ReelUploadActivity extends BaseFragment {
             AndroidUtilities.runOnUIThread(()->{
                 if(task!=generation)return;
                 busy=false;
+                if (result == null && !photo && length > 0) {
+                    Uri restoredCover = pendingPhoto;
+                    pendingPhoto = null;
+                    if (!uri.equals(video)) {
+                        video = uri;
+                        duration = length;
+                        frameUs = 0;
+                        galleryCover = null;
+                        cover = null;
+                        strip.setVisibility(View.GONE);
+                        preview.setImageResource(R.drawable.msg_video);
+                        select.setText("Change video");
+                        play.setText("Preview");
+                    }
+                    if (restoredCover != null) { load(restoredCover, true, 0); return; }
+                    info.setText("Frame unavailable. Choose a gallery cover or use H.264 MP4.");
+                    ready();
+                    return;
+                }
                 if(result==null){pendingPhoto=null;if(!photo&&!uri.equals(video)){video=null;cover=null;preview.setImageResource(R.drawable.msg_video);select.setText("Choose video  ·  MP4");}info.setText("Could not load this file. Choose another.");ready();return;}
                 if(!photo){
                     boolean changed=!uri.equals(video);
