@@ -40,6 +40,12 @@ const NewChatButton = ({
   const canPostStories = useSelector(selectCanPostOwnStories);
 
   const shouldRender = isShown || isMenuOpen;
+  const [showUploadHint, setShowUploadHint] = useState(true);
+  useEffect(() => {
+    if (!isShown || !showUploadHint) return undefined;
+    const timer = window.setTimeout(() => setShowUploadHint(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [isShown, showUploadHint]);
 
   useEffect(() => {
     if (!shouldRender) {
@@ -92,13 +98,20 @@ const NewChatButton = ({
 
   return (
     <div className={fabClassName} dir={lang.isRtl ? 'rtl' : undefined}>
+      {isShown && onUploadReel && !isMenuOpen && showUploadHint && (
+        <span className="ReelUploadHint" aria-hidden="true">Upload reel</span>
+      )}
       {shouldRender && onUploadReel && !isMenuOpen && (
         <Button
           round
           color="primary"
           className="ReelUploadButton"
           ariaLabel="Upload reel"
-          onClick={() => (isAccountFrozen ? openFrozenAccountModal() : onUploadReel())}
+          onClick={() => {
+            setShowUploadHint(false);
+            if (isAccountFrozen) openFrozenAccountModal();
+            else onUploadReel();
+          }}
         >
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path

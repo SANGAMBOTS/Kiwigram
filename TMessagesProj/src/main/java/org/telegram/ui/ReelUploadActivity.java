@@ -12,6 +12,11 @@ import android.widget.*;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.MessagesController;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.TLObject;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import java.io.*;
@@ -158,7 +163,7 @@ public class ReelUploadActivity extends BaseFragment {
         chooseCover=button("Choose cover from gallery",v->pick(IMAGE));add(chooseCover);
         caption=input("Write a caption…",650,3);add(caption);
         tags=input("#hashtags",220,1);add(tags);
-        add(label("Reels publish publicly. Moderators can see your account ID. Keep this screen open until publication finishes.",13,muted));
+        add(label("Reels publish publicly. Moderators can see your account ID. You can close this screen while uploading. Keep KiwiGram running.",13,muted));
         anonymous=new android.widget.Switch(c);
         anonymous.setText("Anonymous OFF - Show my name");
         anonymous.setMinHeight(dp(48));
@@ -303,124 +308,233 @@ public class ReelUploadActivity extends BaseFragment {
         }
         if(text.length()>900){tags.setError("Shorten caption or hashtags");return;}
         final String visibility=anonymous.isChecked()?"anonymous":"public";
-        sending=true;ready();share.setText("Preparing upload…");
-        int task=++generation;
-        getMessagesController().getUserNameResolver().resolve(BOT,null,true,id->{
-            if(task!=generation)return;
-            if(id==null||id<=0||getMessagesController().getUser(id)==null||!getMessagesController().getUser(id).bot){
-                fail("Account verification unavailable. Try again.");return;
-            }
-            org.telegram.tgnet.TLRPC.User user=getMessagesController().getUser(id);
-            if (user.bot_has_main_app) {
-                org.telegram.tgnet.TLRPC.TL_messages_requestMainWebView req=new org.telegram.tgnet.TLRPC.TL_messages_requestMainWebView();
-                req.bot=getMessagesController().getInputUser(id);
-                req.peer=getMessagesController().getInputPeer(id);
-                req.platform="android";
-                verify(req,task,visibility,text.toString());
-            } else {
-                org.telegram.tgnet.TLRPC.TL_messages_requestWebView req=new org.telegram.tgnet.TLRPC.TL_messages_requestWebView();
-                req.bot=getMessagesController().getInputUser(id);
-                req.peer=getMessagesController().getInputPeer(id);
-                req.platform="android";
-                req.url="https://kiwigramm.vercel.app/";
-                req.flags|=2;
-                req.from_bot_menu=true;
-                verify(req,task,visibility,text.toString());
-            }
-        });
+        if (running.contains(getUserConfig().getClientUserId())) {
+            Toast.makeText(context,"A reel is already uploading",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        sending=true;
+        ready();
+        AndroidUtilities.hideKeyboard(caption);
+        share.setText("Preparing upload...");
+        uploadJob = new UploadJob(this, visibility, text.toString());
+        uploadJob.start();
     }
 
-    private volatile java.net.HttpURLConnection activeUpload;
+    private static final java.util.Set<Long> running = new java.util.HashSet<>();
+    private UploadJob uploadJob;
 
-    private void verify(org.telegram.tgnet.TLObject request,int task,String visibility,String description){
-        getConnectionsManager().sendRequest(request,(result,error)->AndroidUtilities.runOnUIThread(()->{
-            if(task!=generation)return;
-            String proof=null;
-            if(result instanceof org.telegram.tgnet.TLRPC.TL_webViewResultUrl){
-                String url=((org.telegram.tgnet.TLRPC.TL_webViewResultUrl)result).url;
-                if(url!=null)proof=Uri.parse("https://localhost/?"+Uri.parse(url).getEncodedFragment()).getQueryParameter("tgWebAppData");
+    // A job owns only the selected media and application context after the sheet closes.
+    private static final class UploadJob {
+        final java.lang.ref.WeakReference<ReelUploadActivity> screen;
+        final java.lang.ref.WeakReference<Activity> activity;
+        final Context context;
+        final int account;
+        final long userId;
+        final Uri clip;
+        final Bitmap poster;
+        final String visibility, description, captionText, tagText;
+        final SharedPreferences drafts;
+
+        UploadJob(ReelUploadActivity owner, String visibility, String description) {
+            screen = new java.lang.ref.WeakReference<>(owner);
+            activity = new java.lang.ref.WeakReference<>(owner.getParentActivity());
+            context = owner.context.getApplicationContext();
+            account = owner.getCurrentAccount();
+            userId = owner.getUserConfig().getClientUserId();
+            clip = owner.video;
+            poster = owner.cover;
+            captionText = owner.caption.getText().toString();
+            tagText = owner.tags.getText().toString();
+            drafts = owner.drafts;
+            this.visibility = visibility;
+            this.description = description;
+        }
+
+        boolean sameUser() {
+            return userId != 0 && UserConfig.getInstance(account).getClientUserId() == userId;
+        }
+
+        void progress(String label) {
+            ReelUploadActivity owner = screen.get();
+            if (owner != null && owner.uploadJob == this) owner.share.setText(label);
+        }
+
+        void complete(int code) {
+            running.remove(userId);
+            ReelUploadActivity owner = screen.get();
+            if (owner != null && owner.uploadJob == this) owner.uploadJob = null;
+            if (!sameUser()) return;
+            if (code == 201) {
+                if (clip.toString().equals(drafts.getString("uri","")) && captionText.equals(drafts.getString("caption",""))
+                        && tagText.equals(drafts.getString("tags",""))) drafts.edit().clear().apply();
+                if (owner != null) owner.finishFragment();
+                if (UserConfig.selectedAccount == account) showPublished(activity.get());
+                return;
             }
-            if(proof==null||proof.isEmpty()){fail("Could not verify your account. Please try again.");return;}
-            AndroidUtilities.hideKeyboard(caption);
-            share.setText("Uploading...");
-            final String auth=proof;
-            final Uri clip=video;
-            final Bitmap poster=cover;
-            new Thread(()->{
-                int code=0;
-                try{code=streamUpload(task,visibility,auth,description,clip,poster);}
-                catch(IOException|RuntimeException ignored){}
-                final int status=code;
-                AndroidUtilities.runOnUIThread(()->{
-                    if(task!=generation)return;
-                    if(status==201){
-                        if (clip.toString().equals(drafts.getString("uri","")) && caption.getText().toString().equals(drafts.getString("caption","")) && tags.getText().toString().equals(drafts.getString("tags",""))) drafts.edit().clear().apply();
-                        Toast.makeText(context,"Reel published",Toast.LENGTH_SHORT).show();
-                        finishFragment();
-                    }else if(status==403)fail("Uploads are restricted for this account.");
-                    else if(status==429)fail("Upload limit reached or service busy. Try later.");
-                    else if(status==400||status==413)fail("Check the MP4 file, cover and size.");
-                    else fail("Could not confirm publication. Check your reels before retrying.");
-                });
-            },"KiwiReelUpload").start();
-        }));
-    }
+            String message = code == 403 ? "Uploads are restricted for this account."
+                    : code == 4003 ? "Upload request rejected. Check your connection and app version."
+                    : code == 429 ? "Upload limit reached or service busy. Try later."
+                    : code == 400 || code == 413 ? "Check the MP4 file, cover and size."
+                    : code == 401 ? "Could not verify your account. Try again."
+                    : "Could not confirm publication. Check your reels before retrying.";
+            if (owner != null) {
+                owner.sending=false;
+                owner.ready();
+                owner.share.setText("Publish reel");
+            }
+            if (UserConfig.selectedAccount == account) Toast.makeText(context,message,Toast.LENGTH_LONG).show();
+        }
 
-    private static void field(OutputStream out,String boundary,String name,String extra)throws IOException{
-        out.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\""+name+"\""+extra+"\r\n\r\n").getBytes("UTF-8"));
-    }
-
-    private int streamUpload(int task,String visibility,String proof,String description,Uri clip,Bitmap poster)throws IOException{
-        String boundary="kiwi-"+UUID.randomUUID();
-        java.net.URL endpoint=new java.net.URL("https://kiwigram-bot.onrender.com/v1/reels?identity="+visibility);
-        java.net.HttpURLConnection conn=(java.net.HttpURLConnection)endpoint.openConnection();
-        activeUpload=conn;
-        try(InputStream in=context.getContentResolver().openInputStream(clip)){
-            if(in==null||task!=generation)return 0;
-            conn.setInstanceFollowRedirects(false);
-            conn.setConnectTimeout(30000);
-            conn.setReadTimeout(1800000);
-            conn.setDoOutput(true);
-            conn.setRequestMethod("POST");
-            conn.setChunkedStreamingMode(65536);
-            conn.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);
-            try(OutputStream out=new BufferedOutputStream(conn.getOutputStream(),65536)){
-                field(out,boundary,"auth","");
-                out.write((proof+"\r\n").getBytes("UTF-8"));
-                field(out,boundary,"caption","");
-                out.write((description+"\r\n").getBytes("UTF-8"));
-                field(out,boundary,"cover","; filename=\"cover.jpg\"\r\nContent-Type: image/jpeg");
-                if(!poster.compress(Bitmap.CompressFormat.JPEG,90,out))throw new IOException();
-                out.write(13);out.write(10);
-                field(out,boundary,"video","; filename=\"reel.mp4\"\r\nContent-Type: video/mp4");
-                byte[] buf=new byte[65536];
-                long total=0, previous=0;
-                int n;
-                while((n=in.read(buf))!=-1){
-                    if(task!=generation)throw new IOException();
-                    total+=n;
-                    if(total>(2L<<30))return 413;
-                    out.write(buf,0,n);
-                    if(total-previous>=1048576){
-                        previous=total;
-                        String label="Uploading "+(total>>20)+" MB";
-                        AndroidUtilities.runOnUIThread(()->{if(task==generation)share.setText(label);});
-                    }
+        void start() {
+            running.add(userId);
+            MessagesController mc = MessagesController.getInstance(account);
+            mc.getUserNameResolver().resolve(BOT,null,true,id -> {
+                if (!sameUser() || id == null || id <= 0 || mc.getUser(id) == null || !mc.getUser(id).bot) {
+                    complete(401);
+                    return;
                 }
-                out.write(("\r\n--"+boundary+"--\r\n").getBytes("UTF-8"));
-            }
-            return conn.getResponseCode();
-        }finally{conn.disconnect();activeUpload=null;}
+                if (mc.getUser(id).bot_has_main_app) {
+                    TLRPC.TL_messages_requestMainWebView req = new TLRPC.TL_messages_requestMainWebView();
+                    req.bot=mc.getInputUser(id);
+                    req.peer=mc.getInputPeer(id);
+                    req.platform="android";
+                    verify(req);
+                } else {
+                    TLRPC.TL_messages_requestWebView req = new TLRPC.TL_messages_requestWebView();
+                    req.bot=mc.getInputUser(id);
+                    req.peer=mc.getInputPeer(id);
+                    req.platform="android";
+                    req.url="https://kiwigramm.vercel.app/";
+                    req.flags|=2;
+                    req.from_bot_menu=true;
+                    verify(req);
+                }
+            });
+        }
+
+        void verify(TLObject request) {
+            ConnectionsManager.getInstance(account).sendRequest(request,(result,error) -> AndroidUtilities.runOnUIThread(() -> {
+                String proof = null;
+                if (result instanceof TLRPC.TL_webViewResultUrl) {
+                    String url=((TLRPC.TL_webViewResultUrl)result).url;
+                    if (url!=null) proof=Uri.parse("https://localhost/?"+Uri.parse(url).getEncodedFragment()).getQueryParameter("tgWebAppData");
+                }
+                if (!sameUser() || proof==null || proof.isEmpty()) { complete(401); return; }
+                progress("Uploading...");
+                String auth=proof;
+                new Thread(() -> {
+                    int code=0;
+                    try { code=streamUpload(auth); }
+                    catch (IOException|RuntimeException ignored) {}
+                    int status=code;
+                    AndroidUtilities.runOnUIThread(() -> complete(status));
+                },"KiwiReelUpload").start();
+            }));
+        }
+
+        private static void field(OutputStream out,String boundary,String name,String extra)throws IOException{
+            out.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\""+name+"\""+extra+"\r\n\r\n").getBytes("UTF-8"));
+        }
+
+        private int streamUpload(String proof)throws IOException{
+            String boundary="kiwi-"+UUID.randomUUID();
+            java.net.URL endpoint=new java.net.URL("https://kiwigram-bot.onrender.com/v1/reels?identity="+visibility);
+            java.net.HttpURLConnection conn=(java.net.HttpURLConnection)endpoint.openConnection();
+            try(InputStream in=context.getContentResolver().openInputStream(clip)){
+                if(in==null||!sameUser())return 0;
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(30000);
+                conn.setReadTimeout(1800000);
+                conn.setDoOutput(true);
+                conn.setRequestMethod("POST");
+                conn.setChunkedStreamingMode(65536);
+                conn.setRequestProperty("X-Kiwi-Client","android");
+                conn.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);
+                try(OutputStream out=new BufferedOutputStream(conn.getOutputStream(),65536)){
+                    field(out,boundary,"auth","");
+                    out.write((proof+"\r\n").getBytes("UTF-8"));
+                    field(out,boundary,"caption","");
+                    out.write((description+"\r\n").getBytes("UTF-8"));
+                    field(out,boundary,"cover","; filename=\"cover.jpg\"\r\nContent-Type: image/jpeg");
+                    if(!poster.compress(Bitmap.CompressFormat.JPEG,90,out))throw new IOException();
+                    out.write(13);out.write(10);
+                    field(out,boundary,"video","; filename=\"reel.mp4\"\r\nContent-Type: video/mp4");
+                    byte[] buf=new byte[65536];
+                    long total=0, previous=0;
+                    int n;
+                    while((n=in.read(buf))!=-1){
+                        if(!sameUser())throw new IOException();
+                        total+=n;
+                        if(total>(2L<<30))return 413;
+                        out.write(buf,0,n);
+                        if(total-previous>=1048576){
+                            previous=total;
+                            String label="Uploading "+(total>>20)+" MB";
+                            AndroidUtilities.runOnUIThread(()->progress(label));
+                        }
+                    }
+                    out.write(("\r\n--"+boundary+"--\r\n").getBytes("UTF-8"));
+                }
+                int code = conn.getResponseCode();
+                if (code == 403 && !"account-restricted".equals(conn.getHeaderField("X-Kiwi-Upload-Error"))) return 4003;
+                return code;
+            }finally{conn.disconnect();}
+        }
+
     }
 
-    private void fail(String message){
-        sending=false;ready();share.setText("Publish reel");Toast.makeText(context,message,Toast.LENGTH_LONG).show();
+    private static void showPublished(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        FrameLayout root = activity.findViewById(android.R.id.content);
+        if (root == null) return;
+        View previous = root.findViewWithTag("kiwi-reel-published");
+        if (previous != null) root.removeView(previous);
+
+        LinearLayout banner = new LinearLayout(activity);
+        banner.setTag("kiwi-reel-published");
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(16), dp(5), dp(4), dp(5));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0xff17232f);
+        background.setCornerRadius(dp(30));
+        background.setStroke(dp(1), 0xff344454);
+        banner.setBackground(background);
+        banner.setElevation(dp(14));
+        banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout lines = new LinearLayout(activity);
+        lines.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(activity);
+        title.setText("Reel uploaded successfully");
+        title.setTextSize(14);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(Color.WHITE);
+        lines.addView(title);
+        TextView detail = new TextView(activity);
+        detail.setText("Your reel is now live.");
+        detail.setTextSize(12);
+        detail.setTextColor(0xffaec1d2);
+        lines.addView(detail);
+        banner.addView(lines, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = new TextView(activity);
+        close.setText("\u00D7");
+        close.setTextSize(24);
+        close.setTextColor(0xffaec1d2);
+        close.setContentDescription("Dismiss");
+        close.setGravity(Gravity.CENTER);
+        banner.addView(close, dp(44), dp(44));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.min(dp(420), Math.max(dp(120), root.getWidth()-dp(20))), -2, Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        lp.topMargin = AndroidUtilities.statusBarHeight + dp(12);
+        Runnable dismiss = () -> root.removeView(banner);
+        close.setOnClickListener(v -> { banner.removeCallbacks(dismiss); dismiss.run(); });
+        root.addView(banner, lp);
+        banner.postDelayed(dismiss, 2000);
     }
 
-    @Override public void onFragmentDestroy(){
-        filmGeneration++;generation++;
-        java.net.HttpURLConnection conn=activeUpload;
-        if(conn!=null)Utilities.globalQueue.postRunnable(conn::disconnect);
+    @Override public void onFragmentDestroy() {
+        filmGeneration++;
+        generation++;
+        if (uploadJob != null) uploadJob.screen.clear();
         super.onFragmentDestroy();
     }
 }

@@ -12,7 +12,22 @@ import Portal from '../../ui/Portal';
 
 import './ReelPlayer.scss';
 
-type Reel = { id: string; caption: string; author: string; channel?: string; post?: number; peer?: string };
+type Reel = {
+  id: string; caption: string; author: string; channel?: string; post?: number; peer?: string;
+  video?: string; cover?: string;
+};
+
+const MEDIA = 'https://reels.kiwiapi.net';
+
+function streamUrl(item: Reel, cover = false) {
+  const path = '/media?video=' + item.id + (cover ? '&cover=1' : '');
+  const route = cover ? item.cover : item.video;
+  if (route?.startsWith(path + '&expires=')) {
+    const expiry = Number(new URLSearchParams(route.split('?')[1]).get('expires'));
+    if (expiry > Date.now() / 1000 + 60) return MEDIA + route;
+  }
+  return MEDIA + path;
+}
 type OwnProps = { first?: string; api: string; onClose: NoneToVoidFunction };
 
 const paths = {
@@ -188,14 +203,18 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
   const upcomingRef = useRef<{ controller: AbortController; response: Promise<Response | undefined> }>();
   const directionRef = useRef(0);
 
-  function discover(controller: AbortController) {
+  async function discover(controller: AbortController) {
     const params = new URLSearchParams({
       discover: '1', viewer, seen: historyRef.current.slice(-100).map((item) => item.id).join(','),
     });
     if (firstRef.current) params.set('first', firstRef.current);
-    return fetch(api + '?' + params.toString(), {
+    const query = '?' + params.toString();
+    const options: RequestInit = {
       signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-    });
+    };
+    const result = await fetch(MEDIA + '/feed' + query, options).catch(() => undefined);
+    if (result && result.status < 500 && result.status !== 429) return result;
+    return fetch(api + query, options);
   }
 
   function prepareNext() {
@@ -267,7 +286,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
   useEffect(() => {
     const player = videoRef.current;
     if (!player || !reel) return undefined;
-    const url = 'https://reels.kiwiapi.net/media?video=' + reel.id;
+    const url = streamUrl(reel);
     const controller = new AbortController();
     let blobUrl: string | undefined;
     let recovering = false;
@@ -305,7 +324,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
 
     player.addEventListener('error', recover);
     player.muted = mutedRef.current;
-    player.poster = 'https://reels.kiwiapi.net/media?cover=1&video=' + reel.id;
+    player.poster = streamUrl(reel, true);
     player.src = url;
     if (directionRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       player.animate([

@@ -514,6 +514,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ProxyDrawable proxyDrawable;
     private ActionBarMenuSubItem proxyMenuSubItem;
     private HintView2 storyHint;
+    private HintView2 reelUploadHint;
+    private boolean reelHintShown;
     private HintView2 storyPremiumHint;
     private boolean canShowStoryHint;
     private boolean storyHintShown;
@@ -4707,7 +4709,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         reelUploadButton = new FragmentFloatingButton(context, resourceProvider, true);
         reelUploadButton.setContentDescription("Upload reel");
         reelUploadButton.setImageResource(R.drawable.msg_video);
-        reelUploadButton.setOnClickListener(v -> presentFragment(new ReelUploadActivity()));
+        reelUploadButton.setOnClickListener(v -> {
+            if (reelUploadHint != null) reelUploadHint.hide();
+            presentFragment(new ReelUploadActivity());
+        });
+        reelUploadHint = new HintView2(context, HintView2.DIRECTION_RIGHT)
+                .setRounding(12)
+                .setTextSize(12)
+                .setDuration(2500)
+                .setText("Upload reel")
+                .setJoint(1, -40)
+                .setBgColor(getThemedColor(Theme.key_undo_background));
+        contentView.addView(reelUploadHint, LayoutHelper.createFrame(150, 160, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 76, 0));
         contentView.addView(reelUploadButton, FragmentFloatingButton.createSubButtonLayoutParams());
 
         floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
@@ -8852,6 +8865,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (floatingButtonStories != null) {
             floatingButtonStories.setButtonVisible(isVisible, animated);
             reelUploadButton.setButtonVisible(isVisible, animated);
+            if (!isVisible) reelUploadHint.hide();
+            if (isVisible && !reelHintShown && !onlySelect && folderId == 0 && communityId == 0) {
+                reelUploadButton.postDelayed(() -> {
+                    if (!reelHintShown && reelUploadButton.isShown() && !floatingButtonHidden && !searching) {
+                        reelHintShown = true;
+                        reelUploadHint.show();
+                    }
+                }, 600);
+            }
         }
     }
 
@@ -8866,6 +8888,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (floatingButtonStories != null) {
             floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
             reelUploadButton.setTranslationY(baseTranslationY - dp(104));
+            reelUploadHint.setTranslationY(baseTranslationY - dp(104));
             if (storyHint != null) {
                 storyHint.setTranslationY(baseTranslationY - dp(52));
             }
