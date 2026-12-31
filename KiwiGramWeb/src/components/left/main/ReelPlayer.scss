@@ -12,12 +12,12 @@
 
   .ReelShade {
     pointer-events: auto;
-
     position: absolute;
     inset: 0;
-
-    background: #101419f5;
-    backdrop-filter: blur(12px);
+    background:
+      radial-gradient(ellipse at 23% 12%, #5266774d, transparent 52%),
+      radial-gradient(ellipse at 80% 86%, #95672b26, transparent 55%),
+      #090c11f7;
   }
 
   .ReelPanel {
@@ -34,7 +34,7 @@
     aspect-ratio: 9 / 16;
     width: min(30rem, calc(100vw - 4.75rem), 55dvh);
     border: 1px solid #ffffff24;
-    border-radius: 0.5rem;
+    border-radius: 1.5rem;
 
     color: white;
 
@@ -47,6 +47,17 @@
     left: auto !important;
     overflow: visible;
     margin-inline-end: 3.75rem;
+  }
+
+  .ReelScreen {
+    position: absolute;
+    inset: 0;
+
+    overflow: hidden;
+
+    border-radius: inherit;
+
+    background: #080a0f;
   }
 
   video {
@@ -101,7 +112,9 @@
     color: white;
 
     background: #18181c99;
-    backdrop-filter: blur(12px);
+
+    transition: background-color 150ms, transform 150ms;
+    &:enabled:active { transform: scale(0.93); }
     &:disabled { opacity: 0.4; }
     &:enabled:hover, &:focus-visible {
       color: #111;
@@ -248,8 +261,27 @@
     input { height: 0.25rem; }
   }
   &:not(.mini) .ReelNotice { left: 50%; }
-  &:not(.mini) header { border-radius: 0.5rem 0.5rem 0 0; }
-  &:not(.mini) footer { border-radius: 0 0 0.5rem 0.5rem; }
+  &:not(.mini) header { border-radius: 1.5rem 1.5rem 0 0; }
+  &:not(.mini) footer { border-radius: 0 0 1.5rem 1.5rem; }
+
+  .ReelRail, .ReelTransport, .ReelPlay button, header button, .ReelNotice, .ReelMenu {
+    border: 1px solid #ffffff38;
+    background: linear-gradient(140deg, #ffffff21, #ffffff03 46%, #ffffff10), #151922a8;
+    backdrop-filter: blur(14px) saturate(145%);
+    box-shadow: inset 0 1px 0 #ffffff38, inset 0 -1px 0 #ffffff10, 0 8px 24px #0003;
+  }
+
+  .ReelRail {
+    padding-block: 0.5rem;
+    border-radius: 2rem;
+  }
+
+  .ReelTransport {
+    padding: 0.25rem;
+    border-radius: 2rem;
+    button { background: transparent; }
+    input { height: 1.25rem; }
+  }
   .ReelNotice {
     position: absolute;
     z-index: 2;
@@ -268,7 +300,6 @@
     font-size: 0.875rem;
     text-align: center;
 
-    background: #111c;
     button {
       width: auto;
       height: 2rem;
@@ -291,6 +322,10 @@
       border-radius: 1rem;
     }
     header, footer { padding: 0.375rem; }
+    .ReelTransport {
+      gap: 0.125rem;
+      padding: 0;
+    }
     header { cursor: grab; }
     header:active { cursor: grabbing; }
     strong { font-size: 0.875rem; }
@@ -334,6 +369,10 @@
       padding: 0.375rem;
       font-size: 0.75rem;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
   }
 
   @media (max-height: 490px) {

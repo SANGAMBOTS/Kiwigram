@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from '../../../lib/teact/teact';
 import { getActions, getGlobal } from '../../../global';
 
+import { requestMutation } from '../../../lib/fasterdom/fasterdom';
 import { fetchChatByUsername } from '../../../global/actions/api/chats';
 import { prepareReelShare } from '../../../util/reelShare';
 import { callApi } from '../../../api/gramjs';
@@ -184,11 +185,33 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
     }
   }
 
+  const upcomingRef = useRef<{ controller: AbortController; response: Promise<Response | undefined> }>();
+  const directionRef = useRef(0);
+
+  function discover(controller: AbortController) {
+    const params = new URLSearchParams({
+      discover: '1', viewer, seen: historyRef.current.slice(-100).map((item) => item.id).join(','),
+    });
+    if (firstRef.current) params.set('first', firstRef.current);
+    return fetch(api + '?' + params.toString(), {
+      signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+    });
+  }
+
+  function prepareNext() {
+    const list = historyRef.current;
+    if (upcomingRef.current || requestRef.current || list[list.length - 1] !== reel || document.hidden) return;
+    const controller = new AbortController();
+    const response = discover(controller).then((res) => (res.status === 200 ? res : undefined)).catch(() => undefined);
+    upcomingRef.current = { controller, response };
+  }
+
   const navigate = useLastCallback(async (step: number) => {
     if (requestRef.current || comments || sendingRef.current) return;
     const list = historyRef.current;
     const index = list.findIndex((item) => item.id === reel?.id) + step;
     if (index < 0) return;
+    directionRef.current = reel ? step : 0;
     setMenu(false);
     setNotice('');
     if (list[index]) {
@@ -196,17 +219,15 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
       setReel(list[index]);
       return;
     }
-    const controller = new AbortController();
+    const upcoming = upcomingRef.current;
+    upcomingRef.current = undefined;
+    const controller = upcoming?.controller || new AbortController();
     requestRef.current = controller;
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        discover: '1', viewer, seen: list.slice(-100).map((item) => item.id).join(','),
-      });
-      if (firstRef.current) params.set('first', firstRef.current);
-      const response = await fetch(api + '?' + params.toString(), {
-        signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-      });
+      const cached = await upcoming?.response;
+      const response = cached || await discover(controller);
+      if (controller.signal.aborted) return;
       if (response.status === 404 && firstRef.current) {
         firstRef.current = undefined;
         setNotice('This reel is no longer available');
@@ -238,6 +259,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
     void navigate(1);
     return () => {
       requestRef.current?.abort();
+      upcomingRef.current?.controller.abort();
       finishView();
     };
   }, []);
@@ -283,7 +305,15 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
 
     player.addEventListener('error', recover);
     player.muted = mutedRef.current;
+    player.poster = 'https://reels.kiwiapi.net/media?cover=1&video=' + reel.id;
     player.src = url;
+    if (directionRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      player.animate([
+        { transform: 'translateY(' + String(directionRef.current * 16) + '%)', opacity: 0.6 },
+        { transform: 'translateY(0)', opacity: 1 },
+      ], { duration: 235, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    directionRef.current = 0;
     return () => {
       controller.abort();
       player.removeEventListener('error', recover);
@@ -306,7 +336,13 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
     let delta = 0;
     let last = 0;
     let lock = 0;
-    let start: { x: number; y: number; left: number; top: number; dragging: boolean } | undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const video = videoRef.current!;
+    let offset = 0;
+    let queued = false;
+    let start: {
+      id: number; time: number; x: number; y: number; left: number; top: number; dragging: boolean;
+    } | undefined;
 
     function position(x: number, y: number) {
       box.style.left = Math.max(0, Math.min(x, window.innerWidth - box.offsetWidth)) + 'px';
@@ -316,42 +352,75 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
       if (mini && box.style.left) position(box.offsetLeft, box.offsetTop);
     }
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || comments) return;
+      if (event.ctrlKey || comments || menu || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       event.preventDefault();
       event.stopPropagation();
       const now = performance.now();
-      if (now < lock) return;
+      if (now < lock) {
+        if (event.deltaMode === 0 && Math.abs(event.deltaY) < 40) lock = Math.max(lock, now + 90);
+        return;
+      }
       if (now - last > 180) delta = 0;
       last = now;
       delta += event.deltaY * (event.deltaMode ? 18 : 1);
       if (Math.abs(delta) < 40) return;
       void navigate(Math.sign(delta));
       delta = 0;
-      lock = now + 550;
+      lock = now + 300;
     }
     function down(event: PointerEvent) {
       const target = event.target as Element;
-      if (comments) return;
+      if (comments || menu || start) return;
       if (!event.isPrimary || event.button || target.closest('button,input,.ReelComments')) return;
       const dragging = mini && Boolean(target.closest('header'));
-      start = { x: event.clientX, y: event.clientY, left: box.offsetLeft, top: box.offsetTop, dragging };
+      start = {
+        id: event.pointerId, time: performance.now(), x: event.clientX, y: event.clientY,
+        left: box.offsetLeft, top: box.offsetTop, dragging,
+      };
       box.setPointerCapture(event.pointerId);
     }
     function move(event: PointerEvent) {
-      if (start?.dragging) position(start.left + event.clientX - start.x, start.top + event.clientY - start.y);
-    }
-    function up(event: PointerEvent) {
-      if (!start) return;
-      const dy = event.clientY - start.y;
+      if (!start || start.id !== event.pointerId) return;
       const dx = event.clientX - start.x;
-      if (!start.dragging) {
-        if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) void navigate(dy < 0 ? 1 : -1);
-        else if (Math.hypot(dx, dy) < 8) toggle();
+      const dy = event.clientY - start.y;
+      if (start.dragging) {
+        position(start.left + dx, start.top + dy);
+        return;
       }
-      start = undefined;
+      if (reduce.matches || Math.abs(dy) <= Math.abs(dx)) return;
+      offset = Math.sign(dy) * Math.min(84, Math.abs(dy) * 0.55);
+      if (queued) return;
+      queued = true;
+      requestMutation(() => {
+        queued = false;
+        if (!start || start.id !== event.pointerId) return;
+        video.style.transform = 'translate3d(0,' + String(offset) + 'px,0)';
+      });
     }
     function cancel() {
       start = undefined;
+      const from = offset;
+      offset = 0;
+      requestMutation(() => {
+        video.style.transform = '';
+        if (from && !reduce.matches) {
+          video.animate([
+            { transform: 'translateY(' + String(from) + 'px)' }, { transform: 'translateY(0)' },
+          ], { duration: 155, easing: 'ease-out' });
+        }
+      });
+    }
+    function up(event: PointerEvent) {
+      if (!start || start.id !== event.pointerId) return;
+      const dy = event.clientY - start.y;
+      const dx = event.clientX - start.x;
+      const elapsed = performance.now() - start.time;
+      const { dragging } = start;
+      cancel();
+      if (dragging) return;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > (elapsed < 220 ? 23 : 44)) {
+        void navigate(dy < 0 ? 1 : -1);
+      } else if (Math.hypot(dx, dy) < 8) toggle();
     }
     function key(event: KeyboardEvent) {
       if (mini && !box.contains(event.target as Node)) return;
@@ -378,6 +447,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
     window.addEventListener('keydown', key, true);
     resize();
     return () => {
+      if (start) cancel();
       box.removeEventListener('wheel', wheel);
       box.removeEventListener('pointerdown', down);
       box.removeEventListener('pointermove', move);
@@ -386,7 +456,7 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', key, true);
     };
-  }, [mini, onClose, comments]);
+  }, [mini, onClose, comments, menu]);
 
   function control(icon: keyof typeof paths, title: string, action: NoneToVoidFunction, disabled = false) {
     return (
@@ -414,33 +484,37 @@ function ReelPlayer({ first, api, onClose }: OwnProps) {
       <div className={mini ? 'KiwiViewer mini' : 'KiwiViewer'}>
         <div className="ReelShade" onClick={onClose} />
         <div className="ReelPanel" ref={panelRef} role="region" aria-label="Reels">
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            loop={!auto || Boolean(comments)}
-            onEnded={() => { if (auto && !comments) void navigate(1); }}
-            onPlaying={() => {
-              setPaused(false);
-              setLoading(false);
-            }}
-            onCanPlay={() => setLoading(false)}
-            onPause={() => setPaused(true)}
-            onSeeking={(event) => { lastTimeRef.current = event.currentTarget.currentTime; }}
-            onTimeUpdate={(event) => {
-              const v = event.currentTarget;
-              const delta = v.currentTime - lastTimeRef.current;
-              lastTimeRef.current = v.currentTime;
-              if (!document.hidden && !v.seeking && delta > 0 && delta < 1 && v.duration) {
-                watchedRef.current += delta;
-                if (!reportedRef.current && (watchedRef.current >= 3 || watchedRef.current >= v.duration * 0.95)) {
-                  reportedRef.current = true;
-                  record('progress');
+          <div className="ReelScreen">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              loop={!auto || Boolean(comments)}
+              onEnded={() => { if (auto && !comments) void navigate(1); }}
+              onPlaying={() => {
+                setPaused(false);
+                setLoading(false);
+              }}
+              onCanPlay={() => setLoading(false)}
+              onPause={() => setPaused(true)}
+              onSeeking={(event) => { lastTimeRef.current = event.currentTarget.currentTime; }}
+              onTimeUpdate={(event) => {
+                const v = event.currentTarget;
+                const delta = v.currentTime - lastTimeRef.current;
+                lastTimeRef.current = v.currentTime;
+                if (!document.hidden && !v.seeking && delta > 0 && delta < 1 && v.duration) {
+                  const before = watchedRef.current;
+                  watchedRef.current += delta;
+                  if (before < 0.6 && watchedRef.current >= 0.6) prepareNext();
+                  if (!reportedRef.current && (watchedRef.current >= 3 || watchedRef.current >= v.duration * 0.95)) {
+                    reportedRef.current = true;
+                    record('progress');
+                  }
                 }
-              }
-              if (progressRef.current && v.duration) progressRef.current.value = String(v.currentTime / v.duration);
-            }}
-          />
+                if (progressRef.current && v.duration) progressRef.current.value = String(v.currentTime / v.duration);
+              }}
+            />
+          </div>
           <header>
             <strong>Reels</strong>
             {control(mini ? 'expand' : 'minimize', mini ? 'Expand' : 'Minimize', () => setMini(!mini))}
