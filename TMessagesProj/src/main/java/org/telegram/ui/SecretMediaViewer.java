@@ -865,7 +865,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         actionBar.setItemsBackgroundColor(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR, false);
         actionBar.setItemsColor(Color.WHITE, false);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitleRightMargin(dp(116));
+        actionBar.setTitleRightMargin(dp(128));
         org.telegram.ui.ActionBar.ActionBarMenu secretMenu = actionBar.createMenu();
         org.telegram.ui.ActionBar.ActionBarMenuItem saveItem = secretMenu.addItem(1, R.drawable.msg_download);
         saveItem.setContentDescription(LocaleController.getString(R.string.SaveToDownloads));
@@ -887,7 +887,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         containerView.addView(secretHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 80, Gravity.TOP | Gravity.RIGHT, 0, 48, 0, 0));
 
         secretDeleteTimer = new SecretDeleteTimer(activity);
-        containerView.addView(secretDeleteTimer, LayoutHelper.createFrame(119, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 44, 0));
+        containerView.addView(secretDeleteTimer, LayoutHelper.createFrame(119, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 56, 0));
 
         final VideoPlayerSeekBar.SeekBarDelegate seekBarDelegate = new VideoPlayerSeekBar.SeekBarDelegate() {
             @Override
@@ -972,8 +972,12 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
                 WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR |
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
                 WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
-        windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
-        AndroidUtilities.logFlagSecure();
+        if (org.telegram.messenger.KiwigramConfig.isViewOnceGhost(currentAccount)) {
+            windowLayoutParams.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+        } else {
+            windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+            AndroidUtilities.logFlagSecure();
+        }
         centerImage.setParentView(containerView);
         centerImage.setForceCrossfade(true);
 
@@ -1572,6 +1576,12 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             FileLog.e(e);
         }
 
+        if (org.telegram.messenger.KiwigramConfig.isViewOnceGhost(currentAccount)) {
+            windowLayoutParams.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+        } else {
+            windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+            AndroidUtilities.logFlagSecure();
+        }
         WindowManager wm = (WindowManager) parentActivity.getSystemService(Context.WINDOW_SERVICE);
         wm.addView(windowView, windowLayoutParams);
         secretDeleteTimer.invalidate();
@@ -1985,6 +1995,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             return;
         }
         File file = null;
+        File tempFileToDelete = null;
         String fileName = null;
         String mimeType = "application/octet-stream";
         if (!TextUtils.isEmpty(currentMessageObject.messageOwner.attachPath)) {
@@ -2003,11 +2014,18 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
                 File docPath = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
                 if (docPath != null && docPath.exists() && docPath.length() > 0) {
                     file = docPath;
-                } else {
-                    File attachPath = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true);
-                    if (attachPath != null && attachPath.exists() && attachPath.length() > 0) {
-                        file = attachPath;
-                    }
+                }
+            }
+            if (file == null) {
+                File attachNormal = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, false);
+                if (attachNormal != null && attachNormal.exists() && attachNormal.length() > 0) {
+                    file = attachNormal;
+                }
+            }
+            if (file == null) {
+                File attachCache = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true);
+                if (attachCache != null && attachCache.exists() && attachCache.length() > 0) {
+                    file = attachCache;
                 }
             }
             if (TextUtils.isEmpty(fileName)) {
@@ -2018,24 +2036,54 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             fileName = "kiwigram_viewonce_" + currentMessageObject.getId() + ".jpg";
             if (file == null) {
                 File msgPath = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
-                if (msgPath != null && msgPath.exists() && msgPath.length() > 0) {
+                if (msgPath != null && msgPath.exists() && msgPath.length() > 0 && !msgPath.getName().endsWith(".enc")) {
                     file = msgPath;
-                } else {
-                    TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(currentMessageObject.photoThumbs, AndroidUtilities.getPhotoSize());
-                    if (sizeFull != null) {
-                        File photoPath = FileLoader.getInstance(currentAccount).getPathToAttach(sizeFull, null, true);
-                        if (photoPath != null && photoPath.exists() && photoPath.length() > 0) {
-                            file = photoPath;
+                }
+            }
+            TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(currentMessageObject.photoThumbs, AndroidUtilities.getPhotoSize());
+            if (file == null && sizeFull != null) {
+                File photoNormal = FileLoader.getInstance(currentAccount).getPathToAttach(sizeFull, null, false);
+                if (photoNormal != null && photoNormal.exists() && photoNormal.length() > 0 && !photoNormal.getName().endsWith(".enc")) {
+                    file = photoNormal;
+                }
+            }
+            if (file == null && sizeFull != null) {
+                File photoCache = FileLoader.getInstance(currentAccount).getPathToAttach(sizeFull, null, true);
+                if (photoCache != null && photoCache.exists() && photoCache.length() > 0 && !photoCache.getName().endsWith(".enc")) {
+                    file = photoCache;
+                }
+            }
+            if (file == null) {
+                Bitmap bitmap = centerImage.getBitmap();
+                if (bitmap != null && !bitmap.isRecycled()) {
+                    try {
+                        File tempFile = new File(parentActivity.getCacheDir(), fileName);
+                        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tempFile)) {
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                            out.flush();
                         }
+                        if (tempFile.exists() && tempFile.length() > 0) {
+                            file = tempFile;
+                            tempFileToDelete = tempFile;
+                        }
+                    } catch (Throwable e) {
+                        FileLog.e(e);
                     }
                 }
             }
         }
         if (file == null || !file.exists()) {
-            Toast.makeText(parentActivity, "File not downloaded yet", Toast.LENGTH_SHORT).show();
+            Toast.makeText(parentActivity, "Image not ready yet, wait a moment and try again", Toast.LENGTH_SHORT).show();
             return;
         }
+        final File cleanupFile = tempFileToDelete;
         MediaController.saveFile(file.getAbsolutePath(), parentActivity, 2, fileName, mimeType, uri -> AndroidUtilities.runOnUIThread(() -> {
+            if (cleanupFile != null) {
+                try {
+                    cleanupFile.delete();
+                } catch (Throwable ignore) {
+                }
+            }
             if (parentActivity != null) {
                 Toast.makeText(parentActivity, uri != null ? "Saved to Downloads" : LocaleController.getString(R.string.ErrorOccurred), Toast.LENGTH_SHORT).show();
             }
