@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from '../../../lib/teact/teact';
 import { getActions, getGlobal } from '../../../global';
 
 import { fetchChatByUsername } from '../../../global/actions/api/chats';
+import { prepareReelShare } from '../../../util/reelShare';
 import { callApi } from '../../../api/gramjs';
 
 import useLastCallback from '../../../hooks/useLastCallback';
@@ -11,7 +12,7 @@ import Portal from '../../ui/Portal';
 import './ReelPlayer.scss';
 
 type Reel = { id: string; caption: string; author: string; channel?: string; post?: number; peer?: string };
-type OwnProps = { api: string; onClose: NoneToVoidFunction };
+type OwnProps = { first?: string; api: string; onClose: NoneToVoidFunction };
 
 const paths = {
   share: 'M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3',
@@ -31,7 +32,23 @@ const paths = {
   pause: 'M8 5v14m8-14v14',
 };
 
-function ReelPlayer({ api, onClose }: OwnProps) {
+function ReelPlayer({ first, api, onClose }: OwnProps) {
+  const [viewer] = useState(() => {
+    const key = 'kiwi-viewer-' + getGlobal().currentUserId;
+    const id = crypto.randomUUID();
+    try {
+      const stored = localStorage.getItem(key);
+      if (stored) return stored;
+      localStorage.setItem(key, id);
+    } catch {
+      // Storage can be disabled in private browsing.
+    }
+    return id;
+  });
+  const firstRef = useRef(first);
+  const watchedRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const reportedRef = useRef(false);
   const [auto, setAuto] = useState(false);
   const [comments, setComments] = useState<'choose' | 'write' | 'sent'>();
   const [draft, setDraft] = useState('');
@@ -80,19 +97,30 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     };
   }, [reel]);
 
+  const record = useLastCallback((action: string) => {
+    if (!reel) return;
+    const watched = watchedRef.current;
+    const fraction = Math.min(1, watched / (videoRef.current?.duration || Infinity));
+    void fetch(api + '?signal', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      body: JSON.stringify({ token: viewer, playback: reel.id, watched, fraction, action }),
+    }).catch(() => undefined);
+  });
+
+  function finishView() {
+    if (watchedRef.current) record(watchedRef.current < 3 && !reportedRef.current ? 'skip' : 'progress');
+    watchedRef.current = 0;
+    lastTimeRef.current = 0;
+    reportedRef.current = false;
+  }
+
   async function share() {
     if (!reel) return;
-    const url = reel.channel && reel.post ? 'https://t.me/' + reel.channel + '/' + reel.post
-      : api + '?video=' + reel.id;
-    try {
-      if (navigator.share) await navigator.share({ url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setNotice('Link copied');
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setNotice('Sharing unavailable');
-    }
+    const config = await fetch(api + '/auth').then((res) => res.json()).catch(() => undefined);
+    const link = 'https://t.me/REELS_Rbot?' + (config?.main ? 'startapp' : 'start') + '=r_' + reel.id;
+    setMini(true);
+    prepareReelShare(link, reel.id, viewer);
+    getActions().openChatWithDraft({ text: { text: link } });
   }
 
   useEffect(() => {
@@ -116,6 +144,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       const sent = await callApi('sendReelComment', { chat, messageId: reel.post, text: draft });
       if (!sent) throw new Error();
       setDraft('');
+      record('comment');
       setComments('sent');
     } catch {
       setCommentError('Could not confirm delivery. Check the thread before retrying.');
@@ -146,6 +175,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       if (add) others.push({ type: 'emoji', emoticon: '\u2764' });
       await callApi('sendReaction', { chat, messageId: reel.post, reactions: others });
       if (stats?.id === reel.id) setStats({ ...stats, likes: Math.max(0, stats.likes + (add ? 1 : -1)) });
+      if (add) record('like');
       setLikedId(add ? reel.id : '');
     } catch {
       if (action === 'comments') setCommentError('This discussion is unavailable.');
@@ -163,6 +193,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     setMenu(false);
     setNotice('');
     if (list[index]) {
+      finishView();
       setReel(list[index]);
       return;
     }
@@ -170,9 +201,18 @@ function ReelPlayer({ api, onClose }: OwnProps) {
     requestRef.current = controller;
     setLoading(true);
     try {
-      const response = await fetch(api + '?before=' + (reel?.id || '0'), {
+      const params = new URLSearchParams({
+        discover: '1', viewer, seen: list.slice(-100).map((item) => item.id).join(','),
+      });
+      if (firstRef.current) params.set('first', firstRef.current);
+      const response = await fetch(api + '?' + params.toString(), {
         signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
       });
+      if (response.status === 404 && firstRef.current) {
+        firstRef.current = undefined;
+        setNotice('This reel is no longer available');
+        return;
+      }
       if (response.status === 204) {
         setAuto(false);
         setNotice(list.length ? 'All caught up' : 'No reels yet');
@@ -182,6 +222,8 @@ function ReelPlayer({ api, onClose }: OwnProps) {
       const item: Reel = await response.json();
       if (!/^(?:[0-9]+|[a-f0-9-]{36})$/.test(item.id) || typeof item.caption !== 'string') throw new Error();
       if (!controller.signal.aborted) {
+        firstRef.current = undefined;
+        finishView();
         list.push(item);
         setReel(item);
       }
@@ -195,7 +237,10 @@ function ReelPlayer({ api, onClose }: OwnProps) {
 
   useEffect(() => {
     void navigate(1);
-    return () => requestRef.current?.abort();
+    return () => {
+      requestRef.current?.abort();
+      finishView();
+    };
   }, []);
 
   useEffect(() => {
@@ -363,6 +408,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
 
   const bookmarked = reel && saved.includes(reel.id);
   const currentStats = stats?.id === reel?.id ? stats : undefined;
+  const retryLabel = first && !reel ? 'See more reels' : 'Retry';
   const dismiss = notice.includes('unavailable') || notice === 'Link copied';
   return (
     <Portal>
@@ -381,8 +427,18 @@ function ReelPlayer({ api, onClose }: OwnProps) {
             }}
             onCanPlay={() => setLoading(false)}
             onPause={() => setPaused(true)}
+            onSeeking={(event) => { lastTimeRef.current = event.currentTarget.currentTime; }}
             onTimeUpdate={(event) => {
               const v = event.currentTarget;
+              const delta = v.currentTime - lastTimeRef.current;
+              lastTimeRef.current = v.currentTime;
+              if (!document.hidden && !v.seeking && delta > 0 && delta < 1 && v.duration) {
+                watchedRef.current += delta;
+                if (!reportedRef.current && (watchedRef.current >= 3 || watchedRef.current >= v.duration * 0.95)) {
+                  reportedRef.current = true;
+                  record('progress');
+                }
+              }
               if (progressRef.current && v.duration) progressRef.current.value = String(v.currentTime / v.duration);
             }}
           />
@@ -419,6 +475,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
             </div>
             <div className={bookmarked ? 'ReelMetric saved' : 'ReelMetric'}>
               {control('save', bookmarked ? 'Remove bookmark' : 'Bookmark for this session', () => {
+                if (!bookmarked) record('save');
                 if (reel) setSaved(bookmarked ? saved.filter((id) => id !== reel.id) : [...saved, reel.id]);
               }, !reel)}
             </div>
@@ -495,6 +552,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                   type="button"
                   onClick={() => {
                     setNotice('');
+                    finishView();
                     setReel(historyRef.current.find((item) => item.id === id));
                     setMenu(false);
                   }}
@@ -523,7 +581,7 @@ function ReelPlayer({ api, onClose }: OwnProps) {
                     else void navigate(1);
                   }}
                 >
-                  {dismiss ? 'Dismiss' : notice === 'All caught up' ? 'Replay' : 'Retry'}
+                  {dismiss ? 'Dismiss' : notice === 'All caught up' ? 'Replay' : retryLabel}
                 </button>
               )}
             </div>

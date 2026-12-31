@@ -44,10 +44,11 @@ function usePreview(file?: File) {
 
 type OwnProps = {
   mode?: 'upload' | 'watch';
+  first?: string;
   onClose: NoneToVoidFunction;
 };
 
-function ReelStudio({ mode, onClose }: OwnProps) {
+function ReelStudio({ mode, first, onClose }: OwnProps) {
   const [video, setVideo] = useState<File>();
   const [cover, setCover] = useState<File>();
   const [caption, setCaption] = useState('');
@@ -152,7 +153,7 @@ function ReelStudio({ mode, onClose }: OwnProps) {
     }
   }
 
-  if (mode === 'watch') return <ReelPlayer api={API} onClose={onClose} />;
+  if (mode === 'watch') return <ReelPlayer key={first || 'feed'} api={API} first={first} onClose={onClose} />;
 
   return (
     <Modal

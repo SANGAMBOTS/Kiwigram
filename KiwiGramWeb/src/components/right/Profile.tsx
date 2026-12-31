@@ -141,6 +141,7 @@ import Spinner from '../ui/Spinner';
 import TabList, { type TabWithProperties } from '../ui/TabList';
 import Transition from '../ui/Transition';
 import StarGiftCollectionList from './gifts/StarGiftCollectionList';
+import ProfileReels from './ProfileReels';
 import StoryAlbumList from './stories/StoryAlbumList';
 
 import styles from './Profile.module.scss';
@@ -412,6 +413,10 @@ const Profile = ({
       arr.push({ type: 'stories', key: 'ProfileTabStories' });
     }
 
+    if (isUser && !isBot && !isGeneralSavedMessages && !isTopicInfo && (hasStoriesTab || isOwnProfile)) {
+      arr.push({ type: 'reels', key: 'ProfileTabMedia' });
+    }
+
     if (hasGiftsTab) {
       arr.push({ type: 'gifts', key: 'ProfileTabGifts' });
     }
@@ -430,6 +435,9 @@ const Profile = ({
 
     if (!isOwnProfile) {
       arr.push(...TABS);
+      if (isUser && !isBot && !isGeneralSavedMessages && !isTopicInfo && !hasStoriesTab) {
+        arr.splice(1, 0, { type: 'reels', key: 'ProfileTabMedia' });
+      }
     }
 
     // Voice messages filter currently does not work in forum topics. Return it when it's fixed on the server side.
@@ -480,7 +488,7 @@ const Profile = ({
 
       return {
         type: tab.type,
-        title: lang(tab.key),
+        title: tab.type === 'reels' ? 'Reels' : lang(tab.key),
         testId: `profile-tab-${tab.type}`,
         contextActions,
       } satisfies TabWithPropertiesAndType;
@@ -489,7 +497,7 @@ const Profile = ({
     isGeneralSavedMessages, hasStoriesTab, hasGiftsTab, hasMembersTab, hasPreviewMediaTab,
     isTopicInfo,
     hasCommonChatsTab, isChannel, isBot, similarChannels?.length, similarBots?.length, lang, isOwnProfile,
-    mainTab, chatId, canUpdateMainTab, validMainTabTypes,
+    mainTab, chatId, canUpdateMainTab, validMainTabTypes, isUser,
   ]);
 
   const [allowAutoScrollToTabs, startAutoScrollToTabsIfNeeded, stopAutoScrollToTabs] = useFlag(false);
@@ -978,6 +986,10 @@ const Profile = ({
   }
 
   function renderContent() {
+    if (resultType === 'reels') {
+      return <ProfileReels key={chatId} creator={chatId} />;
+    }
+
     if (resultType === 'dialogs') {
       return wrapInIsland(
         <ChatList

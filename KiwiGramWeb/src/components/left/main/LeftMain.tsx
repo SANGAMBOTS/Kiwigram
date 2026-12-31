@@ -67,6 +67,17 @@ const LeftMain = ({
   isFoldersSidebarShown,
 }: OwnProps) => {
   const { openLeftColumnContent } = getActions();
+  const [reelKey, setReelKey] = useState<string>();
+  useEffect(() => {
+    function open(event: Event) {
+      const key = (event as CustomEvent<string>).detail;
+      if (!/^[a-f0-9-]{36}$/.test(key)) return;
+      setReelKey(key);
+      setReelMode('watch');
+    }
+    window.addEventListener('kiwi-open-reel', open);
+    return () => window.removeEventListener('kiwi-open-reel', open);
+  }, []);
   const [reelMode, setReelMode] = useState<'watch' | 'upload'>();
   const [tauriUpdate, setTauriUpdate] = useState<Update>();
   const [isTauriUpdateDownloading, setIsTauriUpdateDownloading] = useState(false);
@@ -148,7 +159,10 @@ const LeftMain = ({
   return (
     <div id="LeftColumn-main">
       <LeftMainHeader
-        onWatchReels={() => setReelMode('watch')}
+        onWatchReels={() => {
+          setReelKey(undefined);
+          setReelMode('watch');
+        }}
         shouldHideSearch={isForumPanelVisible}
         content={content}
         contactsFilter={contactsFilter}
@@ -160,6 +174,7 @@ const LeftMain = ({
       />
       <ReelStudio
         mode={reelMode}
+        first={reelKey}
         onClose={() => setReelMode((current) => (current === reelMode ? undefined : current))}
       />
       <Transition

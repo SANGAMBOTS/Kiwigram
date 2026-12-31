@@ -22,6 +22,7 @@ import {
 import { buildMessageKey, getMessageKey, isLocalMessageId } from '../../../util/keys/messageKey';
 import { buildSearchResultKey } from '../../../util/keys/searchResultKey';
 import { notifyAboutMessage } from '../../../util/notifications';
+import { confirmReelShare } from '../../../util/reelShare';
 import { onTickEnd } from '../../../util/schedulers';
 import { getServerTime } from '../../../util/serverTime';
 import { callApi } from '../../../api/gramjs';
@@ -775,6 +776,10 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
       global = updateListedAndViewportIds(global, message);
 
       const currentMessage = selectChatMessage(global, chatId, localId);
+
+      if (isUserId(chatId) && chatId !== global.currentUserId && !message.isScheduled) {
+        confirmReelShare(message.content?.text?.text || currentMessage?.content.text?.text);
+      }
 
       global = moveMessageWidgetStorage(global, chatId, localId, message.id);
       global = deleteChatMessages(global, chatId, [localId], { shouldPreserveMedia: true });

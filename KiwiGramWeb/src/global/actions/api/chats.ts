@@ -1976,6 +1976,12 @@ addActionHandler('openTelegramLink', async (global, actions, payload): Promise<v
     return;
   }
 
+  const reelStart = params.startapp || params.start;
+  if (part1?.toLowerCase() === 'reels_rbot' && /^r_[a-f0-9-]{36}$/.test(reelStart)) {
+    window.dispatchEvent(new CustomEvent('kiwi-open-reel', { detail: reelStart.slice(2) }));
+    return;
+  }
+
   if (part1 === 'share') {
     const text = formatShareText(params.url, params.text);
     openChatWithDraft({ text, tabId });

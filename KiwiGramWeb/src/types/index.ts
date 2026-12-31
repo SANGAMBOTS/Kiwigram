@@ -583,6 +583,7 @@ export enum NewChatMembersProgress {
 }
 
 export type ProfileTabType =
+  | 'reels'
   | 'members'
   | 'commonChats'
   | 'media'
