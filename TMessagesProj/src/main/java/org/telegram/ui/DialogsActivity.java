@@ -3464,7 +3464,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (folderId == 0 && actionBar != null) {
                     SimpleTextView titleTextView = actionBar.getTitleTextView();
                     if (titleTextView != null) {
-                        titleTextView.setTextColor(0xff1E88E5);
+                        titleTextView.setTextColor(Theme.getColor(Theme.key_telegram_color_dialogsLogo));
                     }
                 }
             }
@@ -14285,7 +14285,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (folderId == 0 && actionBar != null) {
             SimpleTextView titleTextView = actionBar.getTitleTextView();
             if (titleTextView != null) {
-                titleTextView.setTextColor(0xff1E88E5);
+                titleTextView.setTextColor(Theme.getColor(Theme.key_telegram_color_dialogsLogo));
             }
         }
     }

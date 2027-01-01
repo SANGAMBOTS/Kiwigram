@@ -35,7 +35,7 @@ import java.util.Locale;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 final class CreatorStudioDialog extends Dialog {
-    private static final int ICE = 0xff99efff, MUTED = 0xffcfdaed;
+    private static final int GOLD = 0xffd3b47e, MUTED = 0xffe1d5c4;
     private final LinearLayout panel;
     private final NumberFormat numbers = NumberFormat.getIntegerInstance(Locale.getDefault());
 
@@ -67,9 +67,9 @@ final class CreatorStudioDialog extends Dialog {
         FrameLayout root = new FrameLayout(context);
         root.setPadding(dp(14),dp(8),dp(14),dp(12));
         LinearLayout content = column(context);
-        content.setBackground(glass(0xf3215369,0xf52e234d,22));
+        content.setBackground(glass(0xf355442c,0xf523211e,22));
         content.setPadding(dp(18),dp(12),dp(50),dp(12));
-        label(content,"REELS   /   PRIVATE",11,ICE,true);
+        label(content,"REELS   /   PRIVATE",11,GOLD,true);
         label(content,"Creator Dashboard",19,Color.WHITE,true);
         label(content,"Views, watch time and top reels",13,MUTED,false);
         root.addView(content,new FrameLayout.LayoutParams(-1,-2));
@@ -94,7 +94,7 @@ final class CreatorStudioDialog extends Dialog {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         ScrollView scroll=new ScrollView(activity);
-        scroll.setBackground(glass(0xf31c3d54,0xf8151029,26));
+        scroll.setBackground(glass(0xf3473927,0xf81b1916,26));
         panel=column(activity);
         panel.setPadding(dp(18),dp(16),dp(18),dp(20));
         scroll.addView(panel);
@@ -115,10 +115,10 @@ final class CreatorStudioDialog extends Dialog {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(0,dp(16),0,dp(12));
         panel.addView(code,lp);
-        TextView open=label(panel,"View my insights",16,0xff102134,true);
+        TextView open=label(panel,"View my insights",16,0xff251b10,true);
         open.setMinHeight(dp(50));
         open.setGravity(Gravity.CENTER);
-        open.setBackground(glass(ICE,0xffc3bafa,18));
+        open.setBackground(glass(GOLD,0xffedd2a1,18));
         open.setOnClickListener(v -> {
             String value=code.getText().toString().trim();
             if(!value.matches("[a-fA-F0-9]{24}")){code.setError("Paste the 24-character code");return;}
@@ -194,7 +194,7 @@ final class CreatorStudioDialog extends Dialog {
         lp.setMargins(dp(3),dp(4),dp(3),dp(4));
         row.addView(tile,lp);
         label(tile,name,12,MUTED,false);
-        label(tile,value,19,ICE,true);
+        label(tile,value,19,GOLD,true);
     }
 
     private void render(JSONArray rows){
@@ -230,7 +230,7 @@ final class CreatorStudioDialog extends Dialog {
             label(tile,x.optString("Date")+(x.optBoolean("Anonymous")?"  ·  Anonymous":""),12,MUTED,false);
             String caption=x.optString("Caption").trim();
             label(tile,caption.isEmpty()?"Untitled reel":caption,16,Color.WHITE,true).setMaxLines(3);
-            label(tile,numbers.format(x.optLong("Views"))+" views  ·  "+x.optLong("Week")+" in 7 days",14,ICE,true);
+            label(tile,numbers.format(x.optLong("Views"))+" views  ·  "+x.optLong("Week")+" in 7 days",14,GOLD,true);
             label(tile,"30 days  ·  "+x.optLong("Month")+" views  ·  "+percent(x.optLong("Finished"),x.optLong("Month"))+" finished  ·  "+x.optLong("Skipped")+" skips",13,MUTED,false);
         }
     }

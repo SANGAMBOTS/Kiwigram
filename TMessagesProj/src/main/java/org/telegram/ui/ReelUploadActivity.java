@@ -126,7 +126,7 @@ public class ReelUploadActivity extends BaseFragment {
         body=new LinearLayout(c);body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16),0,dp(16),dp(70));scroll.addView(body);
         preview=new ImageView(c);preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        preview.setBackground(card(0xff191b20));preview.setClipToOutline(true);
+        preview.setBackground(card(0xff201e1a));preview.setClipToOutline(true);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(144),dp(256));
         lp.gravity=Gravity.CENTER_HORIZONTAL;lp.topMargin=dp(14);body.addView(preview,lp);
         preview.setImageResource(R.drawable.msg_video);
@@ -173,7 +173,7 @@ public class ReelUploadActivity extends BaseFragment {
                 checked?"Anonymous ON - Hide my name":"Anonymous OFF - Show my name"));
         anonymous.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         add(anonymous);
-        share=button("Publish reel",v->upload());share.setBackground(card(0xff3367e8));share.setTextColor(Color.WHITE);
+        share=button("Publish reel",v->upload());share.setBackground(card(Theme.getColor(Theme.key_featuredStickers_addButton)));share.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
         buttons(button("Save draft",v->saveDraft()),share);
         ready();
 
@@ -519,9 +519,9 @@ public class ReelUploadActivity extends BaseFragment {
         banner.setGravity(Gravity.CENTER_VERTICAL);
         banner.setPadding(dp(16), dp(5), dp(4), dp(5));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xff17232f);
+        background.setColor(0xff29251f);
         background.setCornerRadius(dp(30));
-        background.setStroke(dp(1), 0xff344454);
+        background.setStroke(dp(1), 0xff695438);
         banner.setBackground(background);
         banner.setElevation(dp(14));
         banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -536,13 +536,13 @@ public class ReelUploadActivity extends BaseFragment {
         TextView detail = new TextView(activity);
         detail.setText("Your reel is now live.");
         detail.setTextSize(12);
-        detail.setTextColor(0xffaec1d2);
+        detail.setTextColor(0xffdfc8a4);
         lines.addView(detail);
         banner.addView(lines, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = new TextView(activity);
         close.setText("\u00D7");
         close.setTextSize(24);
-        close.setTextColor(0xffaec1d2);
+        close.setTextColor(0xffdfc8a4);
         close.setContentDescription("Dismiss");
         close.setGravity(Gravity.CENTER);
         banner.addView(close, dp(44), dp(44));

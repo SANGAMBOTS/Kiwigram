@@ -122,7 +122,7 @@ public final class KiwiReelPlayer extends Dialog {
         });
         page.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
         actionBar = new LinearLayout(activity);
-        actionBar.setBackground(glass(0xff242634, 0xff101119, 18));
+        actionBar.setBackground(glass(0xff332c23, 0xff181715, 18));
         page.addView(actionBar, -1, dp(74));
         TextView like = actions[0] = control("Like", "Like or unlike this reel");
         TextView comments = actions[1] = control("Comments", "Write or view comments");
@@ -337,7 +337,7 @@ public final class KiwiReelPlayer extends Dialog {
             item.setIncludeFontPadding(false);
             item.setPadding(0, dp(mini ? 6 : 9), 0, 0);
             item.setCompoundDrawablePadding(dp(mini ? 3 : 5));
-            int tint = on ? 0xffffd292 : 0xfff5f5fa;
+            int tint = on ? 0xffd3b47e : 0xfff5f5fa;
             item.setTextColor(tint);
             android.graphics.drawable.Drawable icon = getContext().getDrawable(ICONS[i]).mutate();
             int edge = dp(mini ? 19 : 23);
@@ -357,14 +357,14 @@ public final class KiwiReelPlayer extends Dialog {
         LinearLayout body = new LinearLayout(getContext());
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(14), dp(14), dp(14), dp(18));
-        body.setBackground(glass(0xfa263142, 0xfc10121b, 24));
+        body.setBackground(glass(0xfa3b3226, 0xfc1b1916, 24));
         body.addView(control("Comments", "Comments"), -1, dp(40));
         String[] names = {"Write a comment", "View comments", "Cancel"};
         for (int i = 0; i < names.length; i++) {
             int action = i;
             TextView option = control(names[i], names[i]);
             option.setTextSize(15);
-            option.setTextColor(i == 0 ? 0xffffd292 : Color.WHITE);
+            option.setTextColor(i == 0 ? 0xffd3b47e : Color.WHITE);
             option.setBackground(glass(0x21ffffff, 0x08ffffff, 16));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
             lp.topMargin = dp(8);
